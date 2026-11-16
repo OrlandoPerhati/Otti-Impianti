@@ -1,0 +1,16 @@
+[Unit]
+Description=Otti Impianti encrypted off-site backup
+Wants=network-online.target
+After=network-online.target
+[Service]
+Type=oneshot
+User=otti-backup
+EnvironmentFile=/etc/otti-backup/runner.env
+ExecStart=/opt/otti-backup/backup.sh
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/otti-backup
+TimeoutStartSec=50min

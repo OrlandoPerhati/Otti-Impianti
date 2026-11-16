@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "Otti Impianti",
+    "slug": "ottoimpianti",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "ottoimpianti",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Otti Impianti uses your photos to attach worksite evidence to daily reports.",
+          "cameraPermission": "Otti Impianti uses the camera to attach worksite evidence to daily reports.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-notifications"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "it.ottoimpianti.app"
+    },
+    "android": {
+      "package": "it.ottoimpianti.app",
+      "predictiveBackGestureEnabled": true
+    },
+    "web": {
+      "output": "single",
+      "name": "Otti Impianti",
+      "shortName": "Otti Impianti",
+      "bundler": "metro"
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "acffbc09-5332-429b-92b5-e5e1a02bad81"
+      }
+    }
+  }
+}

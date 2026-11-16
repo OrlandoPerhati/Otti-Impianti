@@ -1,0 +1,83 @@
+[
+  {
+    "size": "320x740",
+    "appleButtons": 0,
+    "contentWidth": 320,
+    "formHeight": 560,
+    "formTop": 90,
+    "googleCenterOffset": 0,
+    "googleHeight": 52,
+    "googleWidth": 180,
+    "smallControls": [],
+    "width": 320
+  },
+  {
+    "size": "360x800",
+    "appleButtons": 0,
+    "contentWidth": 360,
+    "formHeight": 560,
+    "formTop": 120,
+    "googleCenterOffset": 0,
+    "googleHeight": 52,
+    "googleWidth": 180,
+    "smallControls": [],
+    "width": 360
+  },
+  {
+    "size": "390x844",
+    "appleButtons": 0,
+    "contentWidth": 390,
+    "formHeight": 560,
+    "formTop": 142,
+    "googleCenterOffset": 0,
+    "googleHeight": 52,
+    "googleWidth": 180,
+    "smallControls": [],
+    "width": 390
+  },
+  {
+    "size": "430x932",
+    "appleButtons": 0,
+    "contentWidth": 430,
+    "formHeight": 560,
+    "formTop": 186,
+    "googleCenterOffset": 0,
+    "googleHeight": 52,
+    "googleWidth": 180,
+    "smallControls": [],
+    "width": 430
+  },
+  {
+    "size": "768x1024",
+    "appleButtons": 0,
+    "contentWidth": 768,
+    "formHeight": 560,
+    "formTop": 232,
+    "googleCenterOffset": 0,
+    "googleHeight": 52,
+    "googleWidth": 180,
+    "smallControls": [],
+    "width": 768
+  },
+  {
+    "size": "844x390",
+    "appleButtons": 0,
+    "contentWidth": 844,
+    "formHeight": 560,
+    "formTop": 24,
+    "googleCenterOffset": 0,
+    "googleHeight": 52,
+    "googleWidth": 180,
+    "smallControls": [],
+    "width": 844
+  },
+  {
+    "appleButtons": 0,
+    "contentWidth": 1363,
+    "googleCenterOffset": 0,
+    "googleHeight": 52,
+    "googleWidth": 180,
+    "size": "1363x936",
+    "width": 1363
+  }
+]

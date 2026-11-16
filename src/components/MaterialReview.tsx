@@ -1,0 +1,226 @@
+import React, { useEffect, useState } from "react";
+import { View, Pressable } from "react-native";
+import { AppText as Text } from "@/components/AppText";
+import { Card, Field, PrimaryButton, SecondaryButton } from "./ui";
+import { fetchInventory, readableSupabaseError } from "@/lib/data";
+import { getEntry, MaterialLine, WorkEntry } from "@/lib/workEntries";
+import { supabase } from "@/lib/supabase";
+import { InventoryItem } from "@/types";
+import { useLanguage } from "@/context/LanguageContext";
+import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
+export function MaterialReview({
+  id,
+  onSaved,
+}: {
+  id: string;
+  onSaved: () => void;
+}) {
+  const { colors } = useTheme();
+
+  const { language } = useLanguage();
+  const it = language === "it";
+  const [entry, setEntry] = useState<WorkEntry | null>(null);
+  const [items, setItems] = useState<InventoryItem[]>([]);
+  const [lines, setLines] = useState<MaterialLine[]>([]);
+  const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState("");
+  async function load() {
+    try {
+      const e = await getEntry(id);
+      setEntry(e);
+      let l = e.material_review || [];
+      if (!l.length) {
+        const { data, error } = await supabase
+          .from("report_materials")
+          .select("item_id,quantity")
+          .eq("report_id", id);
+        if (error) throw error;
+        l = (data || []).map((r) => ({ ...r, kind: "warehouse" as const }));
+      }
+      setLines(l);
+      setError("");
+    } catch (e) {
+      setError(readableSupabaseError(e, "Could not load material review"));
+    }
+  }
+  useEffect(() => {
+    void load();
+    fetchInventory()
+      .then(setItems)
+      .catch((e) =>
+        setError(readableSupabaseError(e, "Inventory unavailable")),
+      );
+  }, [id]);
+  const labels: Record<MaterialLine["kind"], string> = {
+    warehouse: it ? "Prelievo magazzino" : "From warehouse",
+    purchase: it ? "Acquisto per magazzino" : "Purchase for warehouse",
+    return: it ? "Reso al magazzino" : "Return to warehouse",
+    direct: it ? "Acquisto per il lavoro" : "Direct job purchase",
+  };
+  async function save() {
+    if (!entry || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { error } = await supabase.rpc("review_entry_materials", {
+        p_report_id: id,
+        p_revision: entry.revision,
+        p_lines: lines,
+      });
+      if (error) throw error;
+      setFeedback(
+        it
+          ? "Materiali verificati e magazzino aggiornato."
+          : "Materials reviewed and inventory updated.",
+      );
+      await load();
+      onSaved();
+    } catch (e) {
+      setError(readableSupabaseError(e, "Could not save"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card style={{ gap: 12 }}>
+      <Text style={{ fontSize: 18, fontWeight: "800" }}>
+        {it ? "Verifica materiali" : "Material review"}
+      </Text>
+      <Text>
+        {entry?.material_reviewed_at
+          ? it
+            ? "Verificati"
+            : "Reviewed"
+          : it
+            ? "Da verificare"
+            : "Awaiting review"}
+      </Text>
+      {entry?.material_notes ? (
+        <Text selectable>{entry.material_notes}</Text>
+      ) : null}
+      <Text>
+        {it
+          ? "Conferma le quantità totali di questo report. Le modifiche aggiornano solo la differenza. Gli acquisti per il lavoro non modificano il magazzino."
+          : "Confirm the total quantities for this report. Changes apply only the difference. Direct job purchases do not change warehouse stock."}
+      </Text>
+      {error ? (
+        <Text selectable style={{ color: colors.red }}>
+          {error}
+        </Text>
+      ) : null}
+      {feedback ? (
+        <Text style={{ color: colors.green }}>{feedback}</Text>
+      ) : null}
+      <View pointerEvents={busy ? "none" : "auto"} style={{ gap: 12 }}>
+        {lines.map((l, i) => (
+          <View
+            key={i}
+            style={{
+              gap: 8,
+              borderWidth: 1,
+              borderColor: colors.border,
+              padding: 12,
+              borderRadius: 12,
+            }}
+          >
+            <Text style={{ fontWeight: "800" }}>
+              {items.find((x) => x.id === l.item_id)?.name || l.item_id} (
+              {items.find((x) => x.id === l.item_id)?.unit})
+            </Text>
+            <Field
+              label={it ? "Quantità" : "Quantity"}
+              keyboardType="decimal-pad"
+              value={String(l.quantity)}
+              onChangeText={(v) =>
+                setLines((old) =>
+                  old.map((x, j) =>
+                    j === i
+                      ? { ...x, quantity: Number(v.replace(",", ".")) }
+                      : x,
+                  ),
+                )
+              }
+            />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {(Object.keys(labels) as MaterialLine["kind"][]).map((k) => (
+                <Pressable
+                  key={k}
+                  accessibilityRole="button"
+                  onPress={() =>
+                    setLines((old) =>
+                      old.map((x, j) => (j === i ? { ...x, kind: k } : x)),
+                    )
+                  }
+                  style={{
+                    minHeight: 48,
+                    maxWidth: "100%",
+                    justifyContent: "center",
+                    padding: 9,
+                    backgroundColor:
+                      k === l.kind ? colors.primary : colors.blueSoft,
+                    borderRadius: 10,
+                  }}
+                >
+                  <Text style={{ color: k === l.kind ? colors.primaryText : colors.blue, flexShrink: 1 }}>
+                    {labels[k]}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <SecondaryButton
+              label={it ? "Rimuovi" : "Remove"}
+              onPress={() => setLines((old) => old.filter((_, j) => j !== i))}
+            />
+          </View>
+        ))}
+        <Field
+          label={
+            it ? "Cerca nel catalogo per aggiungere" : "Search catalogue to add"
+          }
+          value={search}
+          onChangeText={setSearch}
+        />
+        {search
+          ? items
+              .filter((x) =>
+                `${x.name} ${x.sku}`
+                  .toLowerCase()
+                  .includes(search.toLowerCase()),
+              )
+              .slice(0, 12)
+              .map((x) => (
+                <SecondaryButton
+                  key={x.id}
+                  label={`+ ${x.name} (${x.quantity} ${x.unit})`}
+                  onPress={() => {
+                    setLines((old) => [
+                      ...old,
+                      { item_id: x.id, quantity: 1, kind: "warehouse" },
+                    ]);
+                    setSearch("");
+                  }}
+                />
+              ))
+          : null}
+        <Text>
+          {it
+            ? "Articolo mancante? Crealo nella sezione Magazzino, poi riapri il report."
+            : "Missing item? Create it in Inventory, then reopen this report."}
+        </Text>
+        <PrimaryButton
+          label={
+            busy
+              ? "…"
+              : it
+                ? "Conferma verifica materiali"
+                : "Confirm material review"
+          }
+          disabled={busy || !entry || entry.status !== "approved"}
+          onPress={save}
+        />
+      </View>
+    </Card>
+  );
+}

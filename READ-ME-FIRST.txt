@@ -1,0 +1,135 @@
+OTTI IMPIANTI — CENTERED LOGIN & CLEAN PROFILE — COMPLETE SOURCE
+16 November 2026
+
+One complete source project for web, Android and iPhone/iPad. This package
+supersedes the previous packages and includes all account, mobile, navigation,
+report, deletion, privacy and security updates. It is source code, not an APK
+or IPA, and has not been deployed for you.
+
+NEW IN THIS PACKAGE
+
+Login follows the supplied screenshot's simple form layout, without its picture.
+It is centered on desktop and phones, with email/password icons, Remember me,
+password recovery, a login button and Google/Apple buttons side by side.
+The existing slate/glass palette is retained. Privacy and language options sit
+at the bottom. Account requests go to company administration.
+
+The account overview is compact. Tap the profile card for personal details,
+or open Sign-in & security, Preferences, or Privacy & support for more options.
+Password forms and detailed controls are hidden until requested.
+
+Login includes Google, Apple, email/password, password visibility and recovery.
+Google/Apple provider credentials and redirect URLs must be configured before
+real social sign-in works. Existing accounts can connect providers in Account
+-> Sign-in & security -> Sign-in methods. Follow SOCIAL-SIGN-IN-SETUP.md.
+The source code integration is complete; live providers were not enabled here.
+
+CURRENT LOOK
+
+The app uses the single grey/slate palette supplied by the user. Light grey
+and mist dominate the glass workspace and cards. Dark ink/slate is reserved
+for headings, key figures, selected categories and primary actions.
+The sidebar and technician assignment panel are light glass as well.
+
+The top-right theme icon is removed and its space remains empty. There is
+no dark mode, system-mode selector or alternative color picker in the app.
+Account access remains in the desktop sidebar footer and rightmost mobile tab.
+Account -> Preferences contains language and worker reminder preferences.
+Password change/recovery, device sign-out and public legal pages are included.
+
+UPDATE AN EXISTING WINDOWS PROJECT
+
+1. Stop Expo with Ctrl+C. Make a backup of the current project folder.
+2. Extract this ZIP. Open the included otti-impianti folder.
+3. Merge its CONTENTS into the EXISTING INNER otti-impianti folder containing
+   package.json. Replace the ENTIRE src folder, then scripts, tests, vendor, package.json,
+   package-lock.json and app.config.js with the included versions. Copy/merge
+   the included assets directory too; it contains the Google sign-in mark.
+   Keep your existing .env, app.json and eas.json configuration. Copies of
+   app.json/eas.json and assets are included for a full restoration if needed.
+   Do not put an extra otti-impianti folder inside the existing project.
+4. In the folder containing package.json, run:
+       npm.cmd ci
+5. Start localhost web:
+       npx.cmd expo start --web --localhost --clear
+   Or mobile development:
+       npx.cmd expo start --clear
+   Use the URL or QR code printed by Expo and leave the terminal running.
+
+expo-system-ui is retained for native background configuration. Apple sign-in
+and browser-auth modules are included too. Use the new
+package.json AND package-lock.json. Custom development clients and installed
+native apps need a rebuild to include native module/configuration changes.
+The shared source serves iOS and Android. No separate mobile ZIP is needed.
+
+SUPABASE: NO NEW SQL MIGRATION FOR THIS UPDATE
+
+Existing account-deletion/security migrations and Edge Functions remain in
+supabase. Do not rerun them just for settings or colors. The only new backend
+setup for email recovery is the allowed redirect URLs described below.
+Google/Apple sign-in also requires provider configuration, manual linking and
+auth-callback redirects: follow SOCIAL-SIGN-IN-SETUP.md.
+No live database, Auth setting or company account was modified in this task.
+
+ENABLE PASSWORD RECOVERY EMAILS
+
+1. Open your existing Supabase project.
+2. Open Authentication -> URL Configuration.
+3. Keep Site URL set to your actual published web app address.
+4. Under Redirect URLs add the exact addresses you use:
+   - YOUR_PUBLISHED_APP_ORIGIN/recover-password
+   - http://localhost:YOUR_EXPO_PORT/recover-password for local development
+   - http://127.0.0.1:YOUR_EXPO_PORT/recover-password only if you use that host
+   - ottoimpianti://recover-password for the configured installed mobile app
+   Use the actual port printed by Expo; 8081 is only an example.
+   An Expo Go recovery test needs its exact exp://.../--/recover-password URL.
+5. Confirm the Email provider's password-recovery template and delivery/SMTP
+   configuration are working for your worker addresses.
+6. Test Forgot password with a disposable account. Open the link in the SAME
+   browser/device that requested it (PKCE protection), then set a new password.
+   Expired or cross-device links offer a new request instead of bypassing it.
+
+Account -> Sign-in & security -> Manage password verifies the current password
+in an isolated client before
+changing it. The main session is preserved. If Supabase requires an email
+reauthentication code, the screen provides that step. Sign-out actions report
+network failures and do not falsely claim that every session was closed.
+Other devices' existing access can take time to expire after session revocation.
+
+LEGAL PAGES AND PUBLISHING
+
+The pages are accessible before sign-in and in Account -> Privacy & support:
+  /privacy, /terms, /cookies, /account-request
+They describe this internal app, not the separate company marketing website.
+Company/contact defaults match the company's official website. Before publication, the company
+must review the draft wording, employee/sick-leave handling, actual retention
+schedule and processor/hosting agreements. See LEGAL-AND-ACCOUNT-SETUP.md.
+The email request button opens a draft; it does not send anything automatically.
+
+For release checks, set EXPO_PUBLIC_APP_URL to your actual HTTPS app origin.
+The built-in privacy and support/account-request URLs are derived from it.
+Existing explicit policy URL environment variables remain supported.
+Keep EXPO_PUBLIC_DEMO_MODE=false for the real app. Never put a service-role
+or secret key in any EXPO_PUBLIC variable.
+
+FRESH LOCAL COPY
+
+Open the extracted project in VS Code. Copy .env.example to .env, insert your
+existing Supabase URL and publishable key, and run npm.cmd ci then Expo.
+Retain your existing EAS project link when building the app.
+
+VERIFICATION
+
+87 tests and TypeScript passed. npm audit reports zero known findings at scan
+time. Web/iOS/Android bundle exports passed with demo mode disabled. Browser
+checks used sample data and covered hover/focus, navigation, the selected palette,
+recovery validation and phone/tablet widths 320, 360, 390, 430, 768 and 844.
+The selected palette and empty top-right header were reviewed in the browser.
+The compact profile and updated login were checked at phone/tablet widths.
+New authentication tests cover callback validation, expiry, account mismatch,
+PKCE flow selection, native duplicate callbacks, Apple nonce/state and cancellation.
+
+Real Google/Apple login/linking, email delivery/recovery, password changes and global sign-out must still
+be tested using disposable accounts in your configured environment. Physical
+phones, native keyboards, permissions and signed installations were not tested.
+Bundle export is not App Store/Google Play approval or a legal certification.

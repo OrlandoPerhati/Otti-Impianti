@@ -1,0 +1,72 @@
+import 'expo-sqlite/localStorage/install';
+import React, { createContext, PropsWithChildren, useContext, useMemo, useState } from 'react';
+import { Language, translations } from '@/i18n';
+
+type LanguageContextValue = {
+  language: Language;
+  setLanguage: (language: Language) => void;
+  toggleLanguage: () => void;
+  t: (key: string) => string;
+};
+
+const STORAGE_KEY = 'ottoimpianti.language';
+
+function getInitialLanguage(): Language {
+  try {
+    const stored = globalThis.localStorage?.getItem(STORAGE_KEY);
+    return stored === 'it' ? 'it' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+function resolveTranslation(language: Language, key: string): string {
+  const parts = key.split('.');
+  let value: unknown = translations[language];
+
+  for (const part of parts) {
+    if (!value || typeof value !== 'object' || !(part in value)) {
+      return key;
+    }
+    value = (value as Record<string, unknown>)[part];
+  }
+
+  return typeof value === 'string' ? value : key;
+}
+
+const LanguageContext = createContext<LanguageContextValue | null>(null);
+
+export function LanguageProvider({ children }: PropsWithChildren) {
+  const [language, setLanguageState] = useState<Language>(getInitialLanguage);
+
+  function setLanguage(next: Language) {
+    setLanguageState(next);
+    try {
+      globalThis.localStorage?.setItem(STORAGE_KEY, next);
+    } catch {
+      // Language persistence failure should never prevent the app from working.
+    }
+  }
+
+  function toggleLanguage() {
+    setLanguage(language === 'en' ? 'it' : 'en');
+  }
+
+  const value = useMemo(
+    () => ({
+      language,
+      setLanguage,
+      toggleLanguage,
+      t: (key: string) => resolveTranslation(language, key)
+    }),
+    [language]
+  );
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+}
+
+export function useLanguage() {
+  const value = useContext(LanguageContext);
+  if (!value) throw new Error('useLanguage must be used inside LanguageProvider');
+  return value;
+}

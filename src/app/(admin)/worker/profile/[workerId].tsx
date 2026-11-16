@@ -1,0 +1,299 @@
+import { AppDialog } from "@/components/AppDialog";
+import { AppScrollView as ScrollView } from "@/components/AppScrollView";
+import { EmploymentLevel } from "@/components/EmploymentLevel";
+import React, { useCallback, useEffect, useState } from "react";
+import { Alert, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { AppText as Text } from "@/components/AppText";
+import { router, useLocalSearchParams } from "expo-router";
+import { Card, Pill, Screen, SecondaryButton } from "@/components/ui";
+import { useLanguage } from "@/context/LanguageContext";
+import {
+  AdminWorkerSummary,
+  fetchAdminWorkerSummary,
+  deleteWorker,
+  setWorkerRole,
+} from "@/lib/adminWorkers";
+import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
+import { formatDate } from "@/lib/date";
+
+export default function GlobalWorkerProfileScreen() {
+  const { colors } = useTheme();
+  const styles = useStyles();
+
+  const { workerId } = useLocalSearchParams<{ workerId: string }>();
+  const { language, t } = useLanguage();
+  const [worker, setWorker] = useState<AdminWorkerSummary | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const it = language === "it";
+  const labels =
+    language === "it"
+      ? {
+          back: "Operai",
+          currentSite: "Cantiere attuale",
+          reports: "Report",
+          approved: "Approvati",
+          hours: "Ore approvate",
+          history: "Cronologia report",
+          role: "Ruolo",
+          phone: "Telefono",
+          makeSupervisor: "Imposta caposquadra",
+          makeWorker: "Imposta tecnico",
+          inactive: "DISATTIVATO",
+          noReports: "Nessun report.",
+          error: "Operazione non riuscita.",
+        }
+      : {
+          back: "Workers",
+          currentSite: "Current job site",
+          reports: "Reports",
+          approved: "Approved",
+          hours: "Approved hours",
+          history: "Report history",
+          role: "Role",
+          phone: "Phone",
+          makeSupervisor: "Make supervisor",
+          makeWorker: "Make technician",
+          inactive: "INACTIVE",
+          noReports: "No reports.",
+          error: "Operation failed.",
+        };
+
+  const load = useCallback(async () => {
+    if (!workerId) return;
+    try {
+      setWorker(await fetchAdminWorkerSummary(workerId));
+    } catch (e) {
+      Alert.alert(labels.error, e instanceof Error ? e.message : labels.error);
+    }
+  }, [workerId, labels.error]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  async function refresh() {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }
+  async function removeAccount() {
+    if (!worker || deleting) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteWorker(worker.id);
+      setConfirmDelete(false);
+      await load();
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : labels.error);
+      await load();
+    } finally {
+      setDeleting(false);
+    }
+  }
+  async function toggleRole() {
+    if (!worker) return;
+    try {
+      await setWorkerRole(
+        worker.id,
+        worker.role === "supervisor" ? "worker" : "supervisor",
+      );
+      await load();
+    } catch (e) {
+      Alert.alert(labels.error, e instanceof Error ? e.message : labels.error);
+    }
+  }
+
+  if (!worker)
+    return (
+      <Screen onRefresh={refresh} refreshing={refreshing}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+          <Text style={styles.back}>‹ {labels.back}</Text>
+        </Pressable>
+        <Text style={styles.loading}>Loading…</Text>
+      </Screen>
+    );
+
+  return (
+    <Screen onRefresh={refresh} refreshing={refreshing}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={refresh} />
+        }
+      >
+        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+          <Text style={styles.back}>‹ {labels.back}</Text>
+        </Pressable>
+        <View style={styles.titleRow}>
+          <View style={styles.flex}>
+            <Text style={styles.title}>{worker.fullName}</Text>
+            <Text style={styles.subtitle}>{worker.currentSite || "—"}</Text>
+          </View>
+          {!worker.active ? <Pill label={worker.deletedAt ? (it ? "ELIMINATO" : "DELETED") : labels.inactive} tone="red" /> : null}
+        </View>
+        <Card style={styles.info}>
+          <Row
+            label={labels.role}
+            value={
+              worker.role === "supervisor"
+                ? t("common.supervisor")
+                : t("common.worker")
+            }
+          />
+          <Row label={labels.phone} value={worker.phone} />
+          <Row label={labels.currentSite} value={worker.currentSite || "—"} />
+        </Card>
+        {!worker.deletionRequestedAt && <EmploymentLevel workerId={worker.id} />}
+        <View style={styles.metrics}>
+          <Metric value={String(worker.reportCount)} label={labels.reports} />
+          <Metric
+            value={String(worker.approvedReports)}
+            label={labels.approved}
+          />
+          <Metric
+            value={`${worker.approvedHours.toFixed(1)}h`}
+            label={labels.hours}
+          />
+        </View>
+        {!worker.deletedAt && <View style={styles.actions}>
+          {!worker.deletionRequestedAt && <View style={styles.flex}>
+            <SecondaryButton
+              label={
+                worker.role === "supervisor"
+                  ? labels.makeWorker
+                  : labels.makeSupervisor
+              }
+              onPress={toggleRole}
+            />
+          </View>}
+          <View style={styles.flex}>
+            <SecondaryButton
+              label={worker.deletionRequestedAt
+                ? (it ? "Riprova eliminazione" : "Retry deletion")
+                : (it ? "Elimina account" : "Delete account")}
+              onPress={() => { setDeleteError(""); setConfirmDelete(true); }}
+            />
+          </View>
+        </View>}
+        {worker.deletionRequestedAt && !worker.deletedAt && <Text>
+          {it ? "Eliminazione da completare. Riprova per terminare." : "Deletion needs to be completed. Retry to finish."}
+        </Text>}
+        <AppDialog visible={confirmDelete} onClose={() => { if (!deleting) setConfirmDelete(false); }}>
+            <Card>
+              <Text style={styles.section}>{it ? "Eliminare l’account?" : "Delete this account?"}</Text>
+              <Text style={{marginVertical: 12}}>{worker.fullName}</Text>
+              <Text>{it
+                ? "L’accesso verrà eliminato definitivamente. Potrai creare un nuovo account con la stessa email. I rapportini, le ore e le foto resteranno nella cronologia di questo lavoratore."
+                : "Login access will be permanently deleted. You can create a new account with the same email. Reports, hours and photos will stay in this worker’s history."}</Text>
+              {!!deleteError && <Text style={{color: colors.red, marginVertical: 12}}>{deleteError}</Text>}
+              <Pressable disabled={deleting} accessibilityRole="button" onPress={removeAccount} style={{paddingVertical: 16}}>
+                <Text style={{color: colors.red, fontWeight: "800"}}>{deleting
+                  ? (it ? "Eliminazione…" : "Deleting…") : (it ? "Elimina account" : "Delete account")}</Text>
+              </Pressable>
+              <Pressable disabled={deleting} accessibilityRole="button" onPress={() => setConfirmDelete(false)}>
+                <Text style={styles.back}>{it ? "Annulla" : "Cancel"}</Text>
+              </Pressable>
+            </Card>
+        </AppDialog>
+        <Text style={styles.section}>{labels.history}</Text>
+        {worker.reports.length ? (
+          worker.reports.map((report) => (
+            <Pressable accessibilityRole="button"
+              key={report.id}
+              onPress={() =>
+                router.push({
+                  pathname: "/(admin)/report/[id]",
+                  params: { id: report.id },
+                })
+              }
+              style={({ pressed }) => pressed && { opacity: 0.65 }}
+            >
+              <Card>
+                <View style={styles.reportHead}>
+                  <View style={styles.flex}>
+                    <Text style={styles.reportTitle}>
+                      {formatDate(report.workDate)} · {report.hours.toFixed(1)}h
+                    </Text>
+                    <Text style={styles.reportMeta}>
+                      {report.siteName}
+                      {report.city ? ` · ${report.city}` : ""}
+                    </Text>
+                  </View>
+                  <Pill
+                    label={t(`common.${report.status}`)}
+                    tone={
+                      report.status === "approved"
+                        ? "green"
+                        : report.status === "submitted"
+                          ? "orange"
+                          : report.status === "rejected"
+                            ? "red"
+                            : "blue"
+                    }
+                  />
+                </View>
+                <Text style={styles.description} numberOfLines={2}>
+                  {report.description}
+                </Text>
+              </Card>
+            </Pressable>
+          ))
+        ) : (
+          <Card>
+            <Text style={styles.muted}>{labels.noReports}</Text>
+          </Card>
+        )}
+      </ScrollView>
+    </Screen>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
+
+  return (
+    <View style={styles.row}>
+      <Text style={styles.muted}>{label}</Text>
+      <Text style={styles.value}>{value}</Text>
+    </View>
+  );
+}
+function Metric({ value, label }: { value: string; label: string }) {
+  const styles = useStyles();
+
+  return (
+    <Card style={styles.metric}>
+      <Text style={styles.metricValue}>{value}</Text>
+      <Text style={styles.metricLabel}>{label}</Text>
+    </Card>
+  );
+}
+const useStyles = makeThemedStyles((colors) => StyleSheet.create({
+  content: { gap: 14, paddingBottom: 30 },
+  back: { color: colors.blue, fontWeight: "800", fontSize: 16, paddingVertical: 13 },
+  loading: { color: colors.muted, marginTop: 18 },
+  titleRow: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
+  flex: { flex: 1, minWidth: 0 },
+  title: { color: colors.text, fontWeight: "900", fontSize: 28 },
+  subtitle: { color: colors.muted, marginTop: 4 },
+  info: { gap: 10 },
+  row: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
+  value: { color: colors.text, fontWeight: "800", flex: 1, minWidth: 0, textAlign: "right" },
+  muted: { color: colors.muted },
+  metrics: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  metric: { flexGrow: 1, flexBasis: "30%", minWidth: 100 },
+  metricValue: { color: colors.text, fontWeight: "900", fontSize: 23 },
+  metricLabel: { color: colors.muted, fontSize: 12, marginTop: 4 },
+  actions: { flexDirection: "row", gap: 8 },
+  section: { color: colors.text, fontWeight: "900", fontSize: 18 },
+  reportHead: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  reportTitle: { color: colors.text, fontWeight: "900" },
+  reportMeta: { color: colors.muted, marginTop: 3 },
+  description: { color: colors.text, lineHeight: 20, marginTop: 10 },
+}));
