@@ -91,10 +91,7 @@ export default function WorkerHome() {
             <Text style={styles.pageTitle}>{t("workerHome.todayShift")}</Text>
           </View>
 
-          <Pill
-            label={demoMode ? t("live.demoData") : t("live.backendConnected")}
-            tone={demoMode ? "orange" : "green"}
-          />
+          {demoMode ? <Pill label={t("live.demoData")} tone="orange" /> : null}
         </View>
 
         {error ? (
@@ -192,35 +189,6 @@ export default function WorkerHome() {
             <Text style={styles.noAssignment}>{t("live.noAssignment")}</Text>
           </Card>
         )}
-
-        <Text style={styles.sectionTitle}>{t("workerHome.quickTasks")}</Text>
-
-        <Card style={styles.tasksCard}>
-          <View style={styles.taskRow}>
-            <View style={[styles.taskCheck, styles.taskDone]}>
-              <MaterialCommunityIcons name="check" size={16} color={colors.primaryText} />
-            </View>
-            <Text style={styles.taskText}>{t("workerHome.task1")}</Text>
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.taskRow}>
-            <View style={[styles.taskCheck, styles.taskDone]}>
-              <MaterialCommunityIcons name="check" size={16} color={colors.primaryText} />
-            </View>
-            <Text style={styles.taskText}>{t("workerHome.task2")}</Text>
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.taskRow}>
-            <View style={styles.taskCheck}>
-              <View style={styles.taskEmptyDot} />
-            </View>
-            <Text style={styles.taskText}>{t("workerHome.task3")}</Text>
-          </View>
-        </Card>
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
@@ -500,52 +468,6 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
     color: colors.blue,
     fontWeight: "900",
     fontSize: 13,
-  },
-
-  tasksCard: {
-    paddingVertical: 8,
-  },
-
-  taskRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 9,
-  },
-
-  taskCheck: {
-    width: 28,
-    height: 28,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-
-  taskDone: {
-    backgroundColor: colors.primary,
-    borderColor: colors.blue,
-  },
-
-  taskEmptyDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.border,
-  },
-
-  taskText: {
-    color: colors.text,
-    flex: 1,
-    fontWeight: "600",
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginLeft: 40,
   },
 
   reports: {

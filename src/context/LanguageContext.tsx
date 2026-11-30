@@ -1,5 +1,5 @@
 import 'expo-sqlite/localStorage/install';
-import React, { createContext, PropsWithChildren, useContext, useMemo, useState } from 'react';
+import React, { createContext, PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react';
 import { Language, translations } from '@/i18n';
 
 type LanguageContextValue = {
@@ -11,12 +11,14 @@ type LanguageContextValue = {
 
 const STORAGE_KEY = 'ottoimpianti.language';
 
+// Italian unless the person has picked English with the language switcher:
+// the company and its workers are in Italy.
 function getInitialLanguage(): Language {
   try {
     const stored = globalThis.localStorage?.getItem(STORAGE_KEY);
-    return stored === 'it' ? 'it' : 'en';
+    return stored === 'en' ? 'en' : 'it';
   } catch {
-    return 'en';
+    return 'it';
   }
 }
 
@@ -38,6 +40,11 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ children }: PropsWithChildren) {
   const [language, setLanguageState] = useState<Language>(getInitialLanguage);
+
+  useEffect(() => {
+    // Web only: tells browsers and screen readers which language the page is in.
+    if (typeof document !== 'undefined') document.documentElement.lang = language;
+  }, [language]);
 
   function setLanguage(next: Language) {
     setLanguageState(next);
