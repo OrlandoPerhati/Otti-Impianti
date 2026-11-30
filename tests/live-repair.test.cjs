@@ -10,6 +10,37 @@ const migration=prefix=>read(path.join('supabase',fs.readdirSync(path.join(root,
 const notOk=rows=>rows.filter(row=>!['OK','INFO'].includes(row.status));
 const byArea=rows=>Object.fromEntries(rows.map(row=>[row.area,row]));
 const lastRows=results=>results.at(-1).rows;
+const one=async (db,sql,params=[])=>(await db.query(sql,params)).rows[0];
+
+const admin='00000000-0000-4000-8000-000000000001', worker='00000000-0000-4000-8000-000000000002';
+// An active admin (the one running the SQL, as in the demo seed) and an active worker.
+async function seedAccounts(db) {
+  await db.query(`insert into auth.users(id,email,raw_user_meta_data) values
+    ($1,'a@example.invalid','{"full_name":"Test Admin"}'),($2,'w@example.invalid','{"full_name":"Test Worker"}')`,[admin,worker]);
+  await db.query("update public.profiles set role='admin', active=true where id=$1",[admin]);
+  await db.query("update public.profiles set active=true where id=$1",[worker]);
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[admin]);
+}
+const itemId=async (db,sku)=>(await one(db,'select id from public.inventory_items where sku=$1',[sku])).id;
+async function addEntry(db,{date,site=null,kind='cantiere',title='',deleted=false}) {
+  return (await one(db,`insert into public.daily_reports(worker_id, job_site_id, work_kind, intervention_title, work_date,
+      start_time, end_time, description, status, deleted_at)
+    values ($1,$2,$3,$4,$5,'08:00','16:00','Lavoro di prova','approved',$6) returning id`,
+    [worker,site,kind,title,date,deleted?'2026-11-25 10:00+00':null])).id;
+}
+async function useMaterial(db,entry,item,quantity) {
+  await db.query('insert into public.report_materials(report_id, item_id, quantity) values ($1,$2,$3)',[entry,item,quantity]);
+  await addMovement(db,{item,type:'job_use',delta:-quantity,entry,notes:'Generated from approved daily report'});
+}
+async function addMovement(db,{item,type,delta,entry=null,notes}) {
+  await db.query(`insert into public.stock_movements(item_id, movement_type, quantity_delta, worker_id, report_id, notes, created_by)
+    values ($1,$2,$3,$4,$5,$6,$7)`,[item,type,delta,entry?worker:null,entry,notes,admin]);
+}
+const stockOf=async (db,item)=>Number((await one(db,'select coalesce(sum(quantity_delta),0) as n from public.stock_movements where item_id=$1',[item])).n);
+const counts=async db=>(await one(db,`select (select count(*) from public.daily_reports)::int as entries,
+  (select count(*) from public.report_materials)::int as materials, (select count(*) from public.stock_movements)::int as movements,
+  (select count(*) from public.inventory_items)::int as items, (select count(*) from public.report_photos)::int as photos,
+  (select count(*) from storage.objects)::int as files`));
 
 test('re-running old migrations is detected and the repair script restores the 017 state', async () => {
   const db=await buildExpectedDb();
@@ -35,12 +66,7 @@ test('re-running old migrations is detected and the repair script restores the 0
 test('demo cleanup deletes unused demo rows, keeps real or still-used ones, and lists what uses them', async () => {
   const db=await buildExpectedDb();
   try {
-    const admin='00000000-0000-4000-8000-000000000001', worker='00000000-0000-4000-8000-000000000002';
-    await db.query(`insert into auth.users(id,email,raw_user_meta_data) values
-      ($1,'a@example.invalid','{"full_name":"Test Admin"}'),($2,'w@example.invalid','{"full_name":"Test Worker"}')`,[admin,worker]);
-    await db.query("update public.profiles set role='admin', active=true where id=$1",[admin]);
-    await db.query("update public.profiles set active=true where id=$1",[worker]);
-    await db.query("select set_config('request.jwt.claim.sub',$1,false)",[admin]);
+    await seedAccounts(db);
     const demoSeed=read('supabase/002_demo_business_data.sql');
     await db.exec(demoSeed); await db.exec(demoSeed); // run twice: job sites get duplicated
     // A real job site that shares a demo name, a worker assigned to one demo
@@ -94,5 +120,91 @@ test('demo cleanup deletes unused demo rows, keeps real or still-used ones, and 
       ['Work entries per account','Test Admin','','','admin · work entries: 0'],
       ['Work entries per account','Test Worker','2026-11-20','','worker · work entries: 1'],
     ]);
+  } finally {await db.close();}
+});
+
+test('removing the test entries deletes them with the demo materials and gives other materials their stock back', async () => {
+  const db=await buildExpectedDb();
+  try {
+    await seedAccounts(db);
+    await db.exec(read('supabase/002_demo_business_data.sql'));
+    const site=(await one(db,"insert into public.job_sites(name, client_name, address, city, status) values ('Cantiere Via Verdi', 'Bianchi', 'Via Verdi 3', 'Lecco', 'active') returning id")).id;
+    await db.exec("insert into public.job_sites(name, client_name, address, city, status) values ('Villa Rossi', 'Mario Bianchi', 'Via Roma 1', 'Lecco', 'active')");
+    const real=(await one(db,"insert into public.inventory_items(sku, name, category, unit) values ('FG16-325', 'Cavo FG16 3G2,5', 'Cavi', 'm') returning id")).id;
+    await addMovement(db,{item:real,type:'delivery',delta:100,notes:'Real delivery'});
+    const cable=await itemId(db,'CAV-NYM-325'), panel=await itemId(db,'QDR-12'), box=await itemId(db,'BOX-503'), tube=await itemId(db,'TUB-020');
+
+    // Test entry with demo and real materials and two photo files (one never registered).
+    const first=await addEntry(db,{date:'2026-11-20',site});
+    await useMaterial(db,first,panel,2); await useMaterial(db,first,cable,15); await useMaterial(db,first,real,10);
+    await db.query("insert into public.report_photos(report_id, storage_path, phase) values ($1,$2,'after')",[first,`${worker}/${first}/after-1.jpg`]);
+    for (const file of ['after-1.jpg','after-2.jpg'])
+      await db.query("insert into storage.objects(id, name, bucket_id) values (gen_random_uuid(),$1,'report-photos')",[`${worker}/${first}/${file}`]);
+    // Test intervention already deleted in the app, which put its stock back.
+    const second=await addEntry(db,{date:'2026-11-21',kind:'intervento',title:'Prova',deleted:true});
+    await useMaterial(db,second,box,5);
+    await addMovement(db,{item:box,type:'adjustment',delta:5,entry:second,notes:'Deleted report reversal'});
+    // Test delivery of a demo material, not linked to any entry.
+    await addMovement(db,{item:tube,type:'delivery',delta:10,notes:'Test delivery'});
+    // Real work with the real material only: must stay exactly as it is.
+    const kept=await addEntry(db,{date:'2026-11-22',site});
+    await useMaterial(db,kept,real,3);
+    await db.query("insert into public.report_photos(report_id, storage_path, phase) values ($1,$2,'after')",[kept,`${worker}/${kept}/after-1.jpg`]);
+    await db.query("insert into storage.objects(id, name, bucket_id) values (gen_random_uuid(),$1,'report-photos')",[`${worker}/${kept}/after-1.jpg`]);
+
+    // As on the live project: the demo cleanup ran first and kept all four demo materials.
+    const demoCleanup=lastRows(await db.exec(read('ops/remove-demo-data.sql')));
+    assert.equal(demoCleanup.filter(row=>row.kind==='material'&&row.outcome.startsWith('kept')).length,4);
+
+    const removal=read('ops/remove-test-entries.sql');
+    assert.deepEqual(lastRows(await db.exec(removal)).map(row=>[row.what,row.details]),[
+      ['Work entry deleted','2026-11-20 · Test Worker · Cantiere Via Verdi · approved'],
+      ['Work entry deleted','2026-11-21 · Test Worker · Prova · approved · deleted earlier'],
+      ['Stock movements deleted','6 (1 of them for other materials, whose stock no longer counts the test entries)'],
+      ['Material deleted','Cavo NYM 3x2,5'],
+      ['Material deleted','Quadro 12 moduli'],
+      ['Material deleted','Scatola 503'],
+      ['Material deleted','Tubo corrugato Ø20'],
+      ['Photo folder to delete in Storage',`report-photos/${worker}/${first} (2 files)`],
+      ['Work entries left','Test Admin: 0'],
+      ['Work entries left','Test Worker: 1 (2026-11-22)'],
+      ['Job site with a demo name (not touched)','Villa Rossi · client Mario Bianchi, Lecco · active'],
+    ]);
+    assert.equal(await stockOf(db,real),97);
+    assert.deepEqual((await db.query('select id from public.daily_reports')).rows,[{id:kept}]);
+    assert.deepEqual(await counts(db),{entries:1,materials:1,movements:2,items:1,photos:1,files:3});
+    const audit=(await db.query("select metadata from public.audit_log where action='test_entries_removed'")).rows;
+    assert.equal(audit.length,1);
+    const {entry_ids,...removed}=audit[0].metadata;
+    assert.deepEqual(removed,{work_entries:2,stock_movements:6,materials:4});
+    assert.deepEqual([...entry_ids].sort(),[first,second].sort());
+    const check=byArea((await db.query(read('ops/live-state-check.sql'))).rows);
+    assert.equal(check['Demo data (002_demo_business_data.sql)'].status,'OK');
+
+    // Running it again deletes nothing and only reports what is left.
+    assert.deepEqual(lastRows(await db.exec(removal)).map(row=>row.what),
+      ['Nothing to delete','Work entries left','Work entries left','Job site with a demo name (not touched)']);
+    assert.equal((await one(db,"select count(*)::int as n from public.audit_log where action='test_entries_removed'")).n,1);
+  } finally {await db.close();}
+});
+
+test('removing the test entries deletes nothing if another material would be left with negative stock', async () => {
+  const db=await buildExpectedDb();
+  try {
+    await seedAccounts(db);
+    await db.exec(read('supabase/002_demo_business_data.sql'));
+    const breaker=(await one(db,"insert into public.inventory_items(sku, name, category, unit) values ('MT-16', 'Magnetotermico 16A', 'Protezioni', 'pz') returning id")).id;
+    // The test entry booked 20 breakers as bought for the job; real work then used 15 of them.
+    const trial=await addEntry(db,{date:'2026-11-20',kind:'intervento',title:'Prova'});
+    await useMaterial(db,trial,await itemId(db,'QDR-12'),1);
+    await addMovement(db,{item:breaker,type:'adjustment',delta:20,entry:trial,notes:'Report material reconciliation'});
+    const work=await addEntry(db,{date:'2026-11-21',kind:'intervento',title:'Quadro cliente'});
+    await useMaterial(db,work,breaker,15);
+
+    const before=await counts(db);
+    await assert.rejects(db.exec(read('ops/remove-test-entries.sql')),
+      /Nothing was deleted: without the test entries, Magnetotermico 16A would have negative stock\./);
+    assert.deepEqual(await counts(db),before);
+    assert.equal(await stockOf(db,breaker),5);
   } finally {await db.close();}
 });
