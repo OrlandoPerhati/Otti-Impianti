@@ -7,7 +7,11 @@ const { spawnSync } = require('node:child_process');
 const { validateReleaseEnvironment } = require('./release-check.cjs');
 
 const EAS_VERSION = '27.10.0';
+// Every installed app that workers use (preview APKs and store builds).
 const CHANNEL = 'stable';
+// Only builds from the eas.json "staging" profile (your own test phone), so a
+// test release never reaches workers.
+const STAGING_CHANNEL = 'staging';
 const MODES = new Set(['all', 'web', 'app']);
 const ENVIRONMENTS = new Set(['preview', 'production']);
 const root = path.resolve(__dirname, '..');
@@ -16,17 +20,18 @@ function parseOptions(args) {
   const prepared = args[0] === '--with-eas-env';
   if (prepared) args = args.slice(1);
   const mode = args.shift() || 'all';
-  let environment = 'preview', dryRun = false;
+  let environment = 'preview', dryRun = false, staging = false;
   while (args.length) {
     const arg = args.shift();
     if (arg === '--environment') environment = args.shift();
+    else if (arg === '--staging') staging = true;
     else if (arg === '--dry-run' && !prepared) dryRun = true;
     else throw new Error(`Unknown publishing option: ${arg}`);
   }
   if (!MODES.has(mode) || !ENVIRONMENTS.has(environment)) {
     throw new Error('Use all, web or app, with --environment preview or production.');
   }
-  return {mode, environment, dryRun, prepared};
+  return {mode, environment, dryRun, prepared, staging};
 }
 
 function validatePublishEnvironment(env) {
@@ -43,17 +48,20 @@ function validatePublishEnvironment(env) {
   }
 }
 
-function releasePlan({mode, environment}, releaseId) {
+function releasePlan({mode, environment, staging = false}, releaseId) {
   if (!/^[a-zA-Z0-9_-]{8,100}$/.test(releaseId)) throw new Error('Invalid release identifier');
+  const channel = staging ? STAGING_CHANNEL : CHANNEL;
   const steps = [];
   // All requested exports must succeed before the first upload. Never reuse an
   // earlier build directory when exporting or validation fails.
   if (mode !== 'app') steps.push({kind:'export', args:['export', '--platform', 'web', '--output-dir', 'release-web']});
   if (mode !== 'web') steps.push({kind:'export', args:['export', '--platform', 'ios', '--platform', 'android', '--dump-assetmap', '--output-dir', 'release-native']});
   if (mode !== 'app') steps.push({kind:'manifest', directory:'release-web', releaseId});
-  if (mode !== 'web') steps.push({kind:'eas', args:['update', '--channel', CHANNEL, '--environment', environment,
-    '--input-dir', 'release-native', '--skip-bundler', '--message', `Otti release ${releaseId}`, '--non-interactive']});
-  if (mode !== 'app') steps.push({kind:'eas', args:['deploy', '--prod', '--environment', environment,
+  if (mode !== 'web') steps.push({kind:'eas', args:['update', '--channel', channel, '--environment', environment,
+    '--input-dir', 'release-native', '--skip-bundler', '--message', `Otti ${staging ? 'staging' : 'release'} ${releaseId}`, '--non-interactive']});
+  // Without --prod, EAS Hosting gives the export its own preview address and
+  // leaves the production website untouched.
+  if (mode !== 'app') steps.push({kind:'eas', args:['deploy', ...(staging ? [] : ['--prod']), '--environment', environment,
     '--export-dir', 'release-web', '--non-interactive']});
   return steps;
 }
@@ -82,7 +90,7 @@ function main(args = process.argv.slice(2)) {
   const options = parseOptions([...args]);
   if (options.dryRun) {
     console.log('Dry run: no export, login or upload. TypeScript and tests run before publishing.');
-    console.log(`EAS environment: ${options.environment}; app channel: ${CHANNEL}`);
+    console.log(`EAS environment: ${options.environment}; app channel: ${options.staging ? STAGING_CHANNEL : CHANNEL}`);
     console.log(JSON.stringify(releasePlan(options, 'example-release-1234'), null, 2));
     return;
   }
@@ -91,7 +99,7 @@ function main(args = process.argv.slice(2)) {
     run([path.join(root, 'node_modules/typescript/bin/tsc'), '--noEmit'], process.env);
     run([npmCli(), 'test'], process.env);
     // Fixed, validated words only: env:exec uses the platform's shell internally.
-    const command = `node scripts/publish-update.cjs --with-eas-env ${options.mode} --environment ${options.environment}`;
+    const command = `node scripts/publish-update.cjs --with-eas-env ${options.mode} --environment ${options.environment}${options.staging ? ' --staging' : ''}`;
     eas(['env:exec', options.environment, command, '--non-interactive'], cleanEnv);
     return;
   }
@@ -111,14 +119,23 @@ function main(args = process.argv.slice(2)) {
       }
     }
   } catch (error) {
-    if (appPublished && options.mode === 'all') console.error('The app update was published, but website deployment failed. Retry npm run publish:web; do not resend installation links.');
+    if (appPublished && options.mode === 'all') {
+      console.error(options.staging
+        ? 'The staging app update was published, but the preview website failed. Run npm run publish:staging again.'
+        : 'The app update was published, but website deployment failed. Retry npm run publish:web; do not resend installation links.');
+    }
     throw error;
+  }
+  if (options.staging) {
+    console.log(`Test release ${releaseId} published to the staging channel only. Workers' apps and the production website did not change.`);
+    console.log(`Check it on your staging-build phone${options.mode !== 'app' ? ' and at the preview web address above' : ''}. If it is right, release the same code to everyone with npm run publish:all.`);
+    return;
   }
   console.log(`Release ${releaseId} published. Keep sharing the same production website URL.`);
   if (options.mode !== 'web') console.log('Compatible stable-channel builds receive the update. New native dependencies, permissions or SDK changes still require a new build.');
 }
 
-module.exports = {parseOptions, validatePublishEnvironment, releasePlan, writeManifest, main, EAS_VERSION, CHANNEL};
+module.exports = {parseOptions, validatePublishEnvironment, releasePlan, writeManifest, main, EAS_VERSION, CHANNEL, STAGING_CHANNEL};
 if (require.main === module) {
   try {main();} catch (error) {console.error(error.message); process.exitCode = 1;}
 }

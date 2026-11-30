@@ -2,7 +2,7 @@
   "expo": {
     "name": "Otti Impianti",
     "slug": "ottoimpianti",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "ottoimpianti",
     "userInterfaceStyle": "light",
@@ -22,8 +22,11 @@
       "typedRoutes": false
     },
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "it.ottoimpianti.app"
+      "supportsTablet": false,
+      "bundleIdentifier": "it.ottoimpianti.app",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "it.ottoimpianti.app",

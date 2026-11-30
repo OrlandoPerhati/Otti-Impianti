@@ -7,7 +7,6 @@ module.exports = ({ config }) => {
   if (isRelease) validateReleaseEnvironment(process.env);
   return {
     ...config,
-    version: "1.0.0",
     runtimeVersion: { policy: "fingerprint" },
     updates: {
       ...config.updates,

@@ -85,9 +85,35 @@ The connected project's existing realtime publication was checked read-only.
 
 ## Future releases
 
-After changing and reviewing code, run `npm.cmd run publish:all` once. Saving a
-file locally does not publish it to users. No new installation link is needed for
-compatible releases, and users do not have to download the source ZIP.
+Saving a file locally does not publish it to users. Test every release on your
+own phone before it reaches the workers:
+
+1. **One time only:** build a test app for your own phone and install it there.
+
+   ```powershell
+   npx.cmd eas-cli@27.10.0 build --platform android --profile staging
+   ```
+
+   It is the same app, but it follows the **staging** update channel instead of
+   **stable**. Workers keep the normal preview or store builds.
+2. Commit your change, then publish it as a test release:
+
+   ```powershell
+   npm.cmd run publish:staging
+   ```
+
+   Only staging builds receive it. The website goes to a separate preview
+   address that Expo prints; the production website does not change.
+3. On your phone, open the app, wait a moment, then close and reopen it (or tap
+   Update now). Check the change there and at the preview address.
+4. Release the same code to everyone, without changing anything in between:
+
+   ```powershell
+   npm.cmd run publish:all
+   ```
+
+No new installation link is needed for compatible releases, and users do not
+have to download the source ZIP.
 
 Useful alternatives:
 
@@ -95,14 +121,19 @@ Useful alternatives:
 npm.cmd run publish:web
 npm.cmd run publish:app
 npm.cmd run publish:all -- --dry-run
+npm.cmd run publish:staging -- --dry-run
 ```
 
-Both preview APK and store profiles use **stable** because this small team wants
-the same released app. They retain their respective EAS environments. Before a
-store release, put the same real backend, OAuth and public URL settings into EAS
-**production**, then use `npm.cmd run publish:all -- --environment production`.
-Do not repoint an environment to a test database or publish experimental changes
-to stable. A separate testing channel can be added when needed.
+Preview APKs and store builds both use **stable**, so every worker gets the same
+released app; only the **staging** profile uses **staging**. The profiles retain
+their respective EAS environments. Before a store release, put the same real
+backend, OAuth and public URL settings into EAS **production**, then use
+`npm.cmd run publish:all -- --environment production`. Do not repoint an
+environment to a test database or publish untested changes to stable.
+
+Changes to `app.json`, `app.config.js` or `eas.json` change the native app, so
+they need a new build: an update published afterwards does not reach a phone
+that still has an older build installed.
 
 There is no cross-service transaction between native update publishing and web
 hosting. If the app upload succeeds but the web deploy fails, the script says so;

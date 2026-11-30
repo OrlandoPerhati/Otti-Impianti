@@ -13,7 +13,8 @@
     "test": "node --test tests/*.test.cjs",
     "publish:all": "node scripts/publish-update.cjs all",
     "publish:web": "node scripts/publish-update.cjs web",
-    "publish:app": "node scripts/publish-update.cjs app"
+    "publish:app": "node scripts/publish-update.cjs app",
+    "publish:staging": "node scripts/publish-update.cjs all --staging"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
