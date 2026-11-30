@@ -29,19 +29,17 @@ The exports used explicit local demo settings for build/UI verification and were
 not published. They are excluded from this source ZIP. The publishing helper
 rejects demo mode, server credentials and a different Supabase backend.
 
-## Dependency audit finding
+## Dependency audit
 
-The current npm audit reports **24 high-severity dependency entries**, all
-attributed to the upstream Picomatch ReDoS advisory
-[GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf), including
-transitive Expo/Metro/React Native dependency chains. The advisory lists no
-published patched version at the time of this check. The complete current
-report is `DEPENDENCY-AUDIT.json` and supersedes older zero-finding reports in
-previous package notes.
+On 17 November npm audit reported 24 high-severity entries, all from the
+upstream Picomatch ReDoS advisory
+[GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf).
+Rechecked on 30 November 2026: `npm audit` reports **0 vulnerabilities** for the
+current lockfile. The old `DEPENDENCY-AUDIT.json` snapshot was removed because
+it went stale; run `npm audit` for the current state before each release.
 
 No `npm audit fix --force`, SDK downgrade, peer-dependency bypass or unreviewed
-vendored patch was used. Recheck the advisory for an official compatible fix
-before a public release. This finding is documented, not claimed as fixed.
+vendored patch was used.
 
 ## Activation checks that need the Expo account and real devices
 

@@ -12,12 +12,20 @@ For a company operating in Italy, choose an EU region that makes sense for the b
 
 In the Supabase Dashboard open **SQL Editor**.
 
-Run these files in order:
+For a **new, empty** project, run these files in order (this is the same order
+the automated tests use):
 
 1. `supabase/001_schema.sql`
-2. `supabase/003_live_api.sql`
+2. `supabase/003_live_api.sql` through `supabase/019_launch_access_controls.sql`, in number order
+3. `supabase/migrations/20261117151447_account_profile_editing.sql`
 
 Do not run `002_demo_business_data.sql` on the real company database unless you intentionally want fake sample records.
+
+Do not re-run these files on a project that already has data. Later files
+replace functions from earlier ones (for example `complete_password_change` is
+tightened in 019), so re-running an older file would bring back the older,
+weaker version. To check an existing project, run the read-only
+`ops/security-check.sql` instead.
 
 ## 3. Create the owner account
 

@@ -76,7 +76,7 @@ Email changes and password recovery also require working email delivery in Supab
 - 98 automated tests passed, including permissions for own/other/admin profiles, disabled accounts, audit history, email verification, duplicate callbacks and email conflicts.
 - Web, Android and iOS bundle exports passed. These are bundle checks, not signed native builds or device installation tests.
 - The deployed email endpoint passes browser preflight and rejects anonymous requests. Account listing is blocked for anonymous users.
-- npm audit reported zero known dependency vulnerabilities at the time of this update; the report is included in `DEPENDENCY-AUDIT.json`.
+- npm audit reported zero known dependency vulnerabilities at the time of this update; run `npm audit` for the current state.
 - Browser visual testing was blocked by this environment's access to the local preview. Check the new editor and account list on the rebuilt APK and published website before production use.
 
 The existing Supabase security advisories about authenticated security-definer functions and leaked-password protection are not a new full security certification. The new RPC functions check the authenticated user's live permissions and were tested for unauthorized access.
