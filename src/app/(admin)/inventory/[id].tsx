@@ -1,7 +1,8 @@
 import { useUpdateBlocker } from "@/hooks/useUpdateBlocker";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Alert } from "@/lib/alert";
 import { AppText as Text } from "@/components/AppText";
 import { router, useLocalSearchParams } from 'expo-router';
 import { Card, Field, Pill, PrimaryButton, Screen } from '@/components/ui';

@@ -3,7 +3,8 @@ import { AppDialog } from "@/components/AppDialog";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import { EmploymentLevel } from "@/components/EmploymentLevel";
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Alert } from "@/lib/alert";
 import { AppText as Text } from "@/components/AppText";
 import { router, useLocalSearchParams } from "expo-router";
 import { Card, DangerButton, Pill, Screen, SecondaryButton } from "@/components/ui";
@@ -114,7 +115,7 @@ export default function GlobalWorkerProfileScreen() {
         <Pressable accessibilityRole="button" onPress={() => router.back()}>
           <Text style={styles.back}>‹ {labels.back}</Text>
         </Pressable>
-        <Text style={styles.loading}>Loading…</Text>
+        <Text style={styles.loading}>{t("live.loading")}</Text>
       </Screen>
     );
 

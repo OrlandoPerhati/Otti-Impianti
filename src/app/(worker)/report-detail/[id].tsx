@@ -63,7 +63,7 @@ export default function WorkerReportDetail() {
         <Pressable accessibilityRole="button" onPress={() => router.back()}>
           <Text style={styles.back}>‹ {labels.back}</Text>
         </Pressable>
-        <Text style={styles.muted}>{error || "Loading…"}</Text>
+        <Text style={styles.muted}>{error || t("live.loading")}</Text>
       </Screen>
     );
   return (

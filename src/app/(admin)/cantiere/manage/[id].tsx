@@ -1,7 +1,8 @@
 import { useUpdateBlocker } from "@/hooks/useUpdateBlocker";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Alert } from "@/lib/alert";
 import { AppText as Text } from "@/components/AppText";
 import { router, useLocalSearchParams } from "expo-router";
 import {
@@ -35,7 +36,7 @@ export default function ManageJobSiteScreen() {
   const styles = useStyles();
 
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
 
   const labels =
     language === "it"
@@ -219,7 +220,7 @@ export default function ManageJobSiteScreen() {
         <Pressable accessibilityRole="button" onPress={() => router.back()}>
           <Text style={styles.back}>‹ {labels.back}</Text>
         </Pressable>
-        <Text style={styles.loading}>Loading…</Text>
+        <Text style={styles.loading}>{t("live.loading")}</Text>
       </Screen>
     );
   }
