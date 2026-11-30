@@ -12,7 +12,7 @@ test('ops/live-state-check.sql matches the migrations and passes on a correctly 
     assert.equal(fs.readFileSync(OUTPUT,'utf8').replace(/\r\n/g,'\n'),sql,
       'ops/live-state-check.sql is out of date: run node scripts/live-state-check.cjs');
     const rows=(await db.query(sql)).rows;
-    assert.equal(rows.length,16);
+    assert.equal(rows.length,20);
     assert.deepEqual(rows.filter(row=>!['OK','INFO'].includes(row.status)),[]);
   } finally {await db.close();}
 });

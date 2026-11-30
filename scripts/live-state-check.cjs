@@ -31,13 +31,31 @@ const SNAPSHOT_SQL = `select 'function' as kind,
   from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prokind in ('f', 'p')
+    and p.prorettype <> 'event_trigger'::regtype
     and not exists (select 1 from pg_depend d
                     where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
   union all
   select 'app_can_call', p.proname || '(' || oidvectortypes(p.proargtypes) || ')', 'yes'
   from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'public' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
+  where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'event_trigger'::regtype
+    and has_function_privilege('authenticated', p.oid, 'execute')
+  union all
+  select 'constraint', c.relname || ' / ' || k.conname, pg_get_constraintdef(k.oid)
+  from pg_constraint k
+  join pg_class c on c.oid = k.conrelid
+  where c.relnamespace = 'public'::regnamespace and k.contype <> 'n'
+  union all
+  select 'default', c.relname || '.' || a.attname, pg_get_expr(d.adbin, d.adrelid)
+  from pg_attrdef d
+  join pg_attribute a on a.attrelid = d.adrelid and a.attnum = d.adnum
+  join pg_class c on c.oid = d.adrelid
+  where c.relnamespace = 'public'::regnamespace and not a.attisdropped
+  union all
+  select 'index', i.relname, pg_get_indexdef(i.oid)
+  from pg_index x
+  join pg_class i on i.oid = x.indexrelid
+  where i.relnamespace = 'public'::regnamespace
   union all
   select 'table', c.relname,
          c.relkind::text || case when c.relkind in ('r', 'p') then ' rls=' || c.relrowsecurity::text else '' end
@@ -117,10 +135,16 @@ async function expectedSnapshot(db) {
 
 const sqlText = (value) => `'${String(value).replace(/'/g, "''")}'`;
 
+// Exact rows from 002_demo_business_data.sql, so a real "Villa Rossi" job
+// site or "Scatola 503" stock item is never mistaken for demo data.
+const DEMO_SITES = "('Residenza Aurora', 'Immobiliare Nord', 'Milano'), ('Galleria Nord', 'Retail Group', 'Bergamo'), ('Villa Rossi', 'Famiglia Rossi', 'Como')";
+const DEMO_ITEMS = "('CAV-NYM-325', 'Cavo NYM 3x2,5'), ('BOX-503', 'Scatola 503'), ('QDR-12', 'Quadro 12 moduli'), ('TUB-020', 'Tubo corrugato Ø20')";
+
 function renderCheckSql({ rows, major }) {
   const expected = rows.map((row) => `  (${sqlText(row.kind)}, ${sqlText(row.key)}, ${sqlText(row.value)})`).join(',\n');
-  const demoSites = "'Residenza Aurora', 'Galleria Nord', 'Villa Rossi'";
-  const demoSkus = "'CAV-NYM-325', 'BOX-503', 'QDR-12', 'TUB-020'";
+  // Postgres prints policies, constraints and defaults as text; another major
+  // version can print the same rule differently, so then a change needs a look.
+  const sameMajor = `case when current_setting('server_version_num')::int / 10000 = ${major} then 'PROBLEM' else 'CHECK' end`;
   return `-- Otti Impianti: live database check (read-only; it changes nothing).
 --
 -- Compares this Supabase project with the database the repo's SQL files
@@ -147,16 +171,16 @@ diff as (
 ),
 rules(kind, sort, area, if_missing, if_changed, if_unexpected) as (values
   ('function', 10, 'Database functions match the repo', 'PROBLEM', 'PROBLEM', 'CHECK'),
-  ('app_can_call', 20, 'App can call its protected functions', 'PROBLEM', 'PROBLEM', 'OK'),
+  ('app_can_call', 20, 'Protected functions logged-in users can call', 'PROBLEM', 'PROBLEM', 'PROBLEM'),
   ('table', 30, 'Tables and row-level security', 'PROBLEM', 'PROBLEM', 'CHECK'),
   ('column', 40, 'Table columns', 'PROBLEM', 'PROBLEM', 'CHECK'),
-  -- Policy text is compared as Postgres prints it; a different major version
-  -- can print it differently, so then a change only needs a manual look.
-  ('policy', 50, 'Access policies', 'PROBLEM',
-   case when current_setting('server_version_num')::int / 10000 = ${major} then 'PROBLEM' else 'CHECK' end, 'PROBLEM'),
+  ('constraint', 42, 'Constraints (rules on stored data)', 'PROBLEM', ${sameMajor}, 'CHECK'),
+  ('default', 44, 'Column default values', 'PROBLEM', ${sameMajor}, 'CHECK'),
+  ('policy', 50, 'Access policies', 'PROBLEM', ${sameMajor}, 'PROBLEM'),
   ('trigger', 60, 'Triggers', 'PROBLEM', 'PROBLEM', 'CHECK'),
   ('enum', 70, 'Fixed value lists (roles, statuses)', 'PROBLEM', 'PROBLEM', 'CHECK'),
   ('view', 80, 'Views', 'PROBLEM', 'CHECK', 'CHECK'),
+  ('index', 85, 'Indexes (speed only)', 'CHECK', 'CHECK', 'CHECK'),
   ('realtime', 90, 'Live-update (realtime) tables', 'PROBLEM', 'PROBLEM', 'CHECK'),
   ('bucket', 100, 'Photo storage bucket', 'PROBLEM', 'PROBLEM', 'CHECK')
 ),
@@ -170,7 +194,10 @@ ranked as (
 ),
 per_change as (
   select kind, change, level,
-         change || ' (' || max(n) || '): ' || string_agg(key, ', ' order by key) filter (where rn <= 8)
+         case when kind = 'app_can_call' and change = 'missing' then 'app cannot call'
+              when kind = 'app_can_call' and change = 'unexpected' then 'callable but should not be'
+              else change end
+           || ' (' || max(n) || '): ' || string_agg(key, ', ' order by key) filter (where rn <= 8)
            || case when max(n) > 8 then ', ...' else '' end as text
   from ranked
   where level <> 'OK'
@@ -194,8 +221,8 @@ protected as (
   where n.nspname = 'public' and p.prosecdef
 ),
 demo as (
-  select (select count(*) from public.job_sites where name in (${demoSites})) as sites,
-         (select count(*) from public.inventory_items where sku in (${demoSkus})) as items,
+  select (select count(*) from public.job_sites where (name, client_name, city) in (${DEMO_SITES})) as sites,
+         (select count(*) from public.inventory_items where (sku, name) in (${DEMO_ITEMS})) as items,
          (select count(*) from public.stock_movements where notes = 'Initial demo stock') as movements
 ),
 broken_accounts as (
@@ -234,6 +261,15 @@ extra as (
   union all
   select 160, 'Postgres version (information only)', 'INFO',
          format('live %s; the repo tests use %s', current_setting('server_version'), ${major})
+  union all
+  -- Not from the repo: e.g. Supabase's optional rls_auto_enable helper, which
+  -- turns on row-level security for every new table.
+  select 170, 'Event-trigger helpers in public (information only)', 'INFO',
+         coalesce(string_agg(e.evtname || ' runs ' || p.proname || '() on ' || e.evtevent
+                             || case when e.evtenabled = 'D' then ' (disabled)' else '' end, ', '), 'none')
+  from pg_event_trigger e
+  join pg_proc p on p.oid = e.evtfoid
+  where p.pronamespace = 'public'::regnamespace
 )
 select area, status, details
 from (select sort, area, status, details from compared
@@ -253,7 +289,7 @@ async function main() {
   console.log(`Wrote ${path.relative(root, OUTPUT)}`);
 }
 
-module.exports = { OUTPUT, buildExpectedDb, expectedSnapshot, renderCheckSql };
+module.exports = { OUTPUT, DEMO_SITES, DEMO_ITEMS, buildExpectedDb, expectedSnapshot, renderCheckSql };
 if (require.main === module) {
   main().catch((error) => { console.error(error.message); process.exitCode = 1; });
 }

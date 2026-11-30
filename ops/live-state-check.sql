@@ -135,6 +135,83 @@ with expected(kind, key, value) as (values
   ('column', 'stock_movements.quantity_delta', 'numeric(14,3) not null'),
   ('column', 'stock_movements.report_id', 'uuid'),
   ('column', 'stock_movements.worker_id', 'uuid'),
+  ('constraint', 'audit_log / audit_log_actor_id_fkey', 'FOREIGN KEY (actor_id) REFERENCES profiles(id)'),
+  ('constraint', 'audit_log / audit_log_pkey', 'PRIMARY KEY (id)'),
+  ('constraint', 'daily_reports / daily_reports_approved_by_fkey', 'FOREIGN KEY (approved_by) REFERENCES profiles(id)'),
+  ('constraint', 'daily_reports / daily_reports_break_minutes_check', 'CHECK (((break_minutes >= 0) AND (break_minutes <= 720)))'),
+  ('constraint', 'daily_reports / daily_reports_check', 'CHECK ((end_time > start_time))'),
+  ('constraint', 'daily_reports / daily_reports_deleted_by_fkey', 'FOREIGN KEY (deleted_by) REFERENCES profiles(id)'),
+  ('constraint', 'daily_reports / daily_reports_job_site_id_fkey', 'FOREIGN KEY (job_site_id) REFERENCES job_sites(id)'),
+  ('constraint', 'daily_reports / daily_reports_pkey', 'PRIMARY KEY (id)'),
+  ('constraint', 'daily_reports / daily_reports_work_kind_check', 'CHECK ((work_kind = ANY (ARRAY[''cantiere''::text, ''intervento''::text, ''permesso''::text, ''ferie''::text, ''malattia''::text])))'),
+  ('constraint', 'daily_reports / daily_reports_worker_id_fkey', 'FOREIGN KEY (worker_id) REFERENCES profiles(id)'),
+  ('constraint', 'inventory_items / inventory_items_min_stock_check', 'CHECK ((min_stock >= (0)::numeric))'),
+  ('constraint', 'inventory_items / inventory_items_pkey', 'PRIMARY KEY (id)'),
+  ('constraint', 'inventory_items / inventory_items_purchase_price_check', 'CHECK ((purchase_price >= (0)::numeric))'),
+  ('constraint', 'inventory_items / inventory_items_sku_key', 'UNIQUE (sku)'),
+  ('constraint', 'job_assignments / job_assignments_job_site_id_fkey', 'FOREIGN KEY (job_site_id) REFERENCES job_sites(id) ON DELETE CASCADE'),
+  ('constraint', 'job_assignments / job_assignments_job_site_id_worker_id_assigned_on_key', 'UNIQUE (job_site_id, worker_id, assigned_on)'),
+  ('constraint', 'job_assignments / job_assignments_pkey', 'PRIMARY KEY (id)'),
+  ('constraint', 'job_assignments / job_assignments_worker_id_fkey', 'FOREIGN KEY (worker_id) REFERENCES profiles(id) ON DELETE CASCADE'),
+  ('constraint', 'job_sites / job_sites_created_by_fkey', 'FOREIGN KEY (created_by) REFERENCES profiles(id)'),
+  ('constraint', 'job_sites / job_sites_pkey', 'PRIMARY KEY (id)'),
+  ('constraint', 'profiles / profiles_account_deleted_by_fkey', 'FOREIGN KEY (account_deleted_by) REFERENCES profiles(id)'),
+  ('constraint', 'profiles / profiles_employment_level_check', 'CHECK ((employment_level = ANY (ARRAY[''apprendista''::text, ''operaio_1''::text, ''operaio_2''::text, ''operaio_3''::text, ''caposquadra''::text])))'),
+  ('constraint', 'profiles / profiles_id_fkey', 'FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE'),
+  ('constraint', 'profiles / profiles_pkey', 'PRIMARY KEY (id)'),
+  ('constraint', 'report_materials / report_materials_item_id_fkey', 'FOREIGN KEY (item_id) REFERENCES inventory_items(id)'),
+  ('constraint', 'report_materials / report_materials_pkey', 'PRIMARY KEY (id)'),
+  ('constraint', 'report_materials / report_materials_quantity_check', 'CHECK ((quantity > (0)::numeric))'),
+  ('constraint', 'report_materials / report_materials_report_id_fkey', 'FOREIGN KEY (report_id) REFERENCES daily_reports(id) ON DELETE CASCADE'),
+  ('constraint', 'report_materials / report_materials_report_id_item_id_key', 'UNIQUE (report_id, item_id)'),
+  ('constraint', 'report_photos / report_photos_phase_check', 'CHECK ((phase = ANY (ARRAY[''before''::text, ''during''::text, ''after''::text])))'),
+  ('constraint', 'report_photos / report_photos_pkey', 'PRIMARY KEY (id)'),
+  ('constraint', 'report_photos / report_photos_report_id_fkey', 'FOREIGN KEY (report_id) REFERENCES daily_reports(id) ON DELETE CASCADE'),
+  ('constraint', 'stock_movements / stock_movements_created_by_fkey', 'FOREIGN KEY (created_by) REFERENCES profiles(id)'),
+  ('constraint', 'stock_movements / stock_movements_item_id_fkey', 'FOREIGN KEY (item_id) REFERENCES inventory_items(id)'),
+  ('constraint', 'stock_movements / stock_movements_job_site_id_fkey', 'FOREIGN KEY (job_site_id) REFERENCES job_sites(id)'),
+  ('constraint', 'stock_movements / stock_movements_pkey', 'PRIMARY KEY (id)'),
+  ('constraint', 'stock_movements / stock_movements_quantity_delta_check', 'CHECK ((quantity_delta <> (0)::numeric))'),
+  ('constraint', 'stock_movements / stock_movements_report_id_fkey', 'FOREIGN KEY (report_id) REFERENCES daily_reports(id)'),
+  ('constraint', 'stock_movements / stock_movements_worker_id_fkey', 'FOREIGN KEY (worker_id) REFERENCES profiles(id)'),
+  ('default', 'audit_log.created_at', 'now()'),
+  ('default', 'audit_log.metadata', '''{}''::jsonb'),
+  ('default', 'daily_reports.break_minutes', '0'),
+  ('default', 'daily_reports.created_at', 'now()'),
+  ('default', 'daily_reports.id', 'gen_random_uuid()'),
+  ('default', 'daily_reports.intervention_title', '''''::text'),
+  ('default', 'daily_reports.material_notes', '''''::text'),
+  ('default', 'daily_reports.material_review', '''[]''::jsonb'),
+  ('default', 'daily_reports.revision', '0'),
+  ('default', 'daily_reports.status', '''draft''::report_status'),
+  ('default', 'daily_reports.updated_at', 'now()'),
+  ('default', 'daily_reports.work_kind', '''cantiere''::text'),
+  ('default', 'inventory_items.active', 'true'),
+  ('default', 'inventory_items.created_at', 'now()'),
+  ('default', 'inventory_items.id', 'gen_random_uuid()'),
+  ('default', 'inventory_items.min_stock', '0'),
+  ('default', 'inventory_items.purchase_price', '0'),
+  ('default', 'inventory_items.updated_at', 'now()'),
+  ('default', 'job_assignments.active', 'true'),
+  ('default', 'job_assignments.assigned_on', 'business_today()'),
+  ('default', 'job_assignments.created_at', 'now()'),
+  ('default', 'job_assignments.id', 'gen_random_uuid()'),
+  ('default', 'job_sites.created_at', 'now()'),
+  ('default', 'job_sites.id', 'gen_random_uuid()'),
+  ('default', 'job_sites.status', '''planned''::job_status'),
+  ('default', 'job_sites.updated_at', 'now()'),
+  ('default', 'profiles.active', 'true'),
+  ('default', 'profiles.created_at', 'now()'),
+  ('default', 'profiles.employment_level', '''operaio_1''::text'),
+  ('default', 'profiles.must_change_password', 'false'),
+  ('default', 'profiles.role', '''worker''::user_role'),
+  ('default', 'profiles.updated_at', 'now()'),
+  ('default', 'report_materials.created_at', 'now()'),
+  ('default', 'report_materials.id', 'gen_random_uuid()'),
+  ('default', 'report_photos.created_at', 'now()'),
+  ('default', 'report_photos.id', 'gen_random_uuid()'),
+  ('default', 'stock_movements.created_at', 'now()'),
+  ('default', 'stock_movements.id', 'gen_random_uuid()'),
   ('enum', 'job_status', 'planned,active,completed,cancelled'),
   ('enum', 'report_status', 'draft,submitted,approved,rejected'),
   ('enum', 'stock_movement_type', 'delivery,job_use,return,damage,adjustment'),
@@ -168,6 +245,23 @@ with expected(kind, key, value) as (values
   ('function', 'submit_daily_report(uuid)', 'd7fbde020b3cefd4c08760a9c3f301ce'),
   ('function', 'touch_updated_at()', 'd4344090dc7a1ac45c2a0c3dc3cbf742'),
   ('function', 'update_account_details(uuid, text, text, text)', '3a58c6c94296bbebd58636ae6b57c104'),
+  ('index', 'audit_log_pkey', 'CREATE UNIQUE INDEX audit_log_pkey ON public.audit_log USING btree (id)'),
+  ('index', 'daily_reports_pkey', 'CREATE UNIQUE INDEX daily_reports_pkey ON public.daily_reports USING btree (id)'),
+  ('index', 'idx_assignments_worker_active', 'CREATE INDEX idx_assignments_worker_active ON public.job_assignments USING btree (worker_id, active)'),
+  ('index', 'idx_daily_reports_not_deleted', 'CREATE INDEX idx_daily_reports_not_deleted ON public.daily_reports USING btree (deleted_at) WHERE (deleted_at IS NULL)'),
+  ('index', 'idx_reports_site_date', 'CREATE INDEX idx_reports_site_date ON public.daily_reports USING btree (job_site_id, work_date DESC)'),
+  ('index', 'idx_reports_worker_date', 'CREATE INDEX idx_reports_worker_date ON public.daily_reports USING btree (worker_id, work_date DESC)'),
+  ('index', 'idx_stock_item_date', 'CREATE INDEX idx_stock_item_date ON public.stock_movements USING btree (item_id, created_at DESC)'),
+  ('index', 'inventory_items_pkey', 'CREATE UNIQUE INDEX inventory_items_pkey ON public.inventory_items USING btree (id)'),
+  ('index', 'inventory_items_sku_key', 'CREATE UNIQUE INDEX inventory_items_sku_key ON public.inventory_items USING btree (sku)'),
+  ('index', 'job_assignments_job_site_id_worker_id_assigned_on_key', 'CREATE UNIQUE INDEX job_assignments_job_site_id_worker_id_assigned_on_key ON public.job_assignments USING btree (job_site_id, worker_id, assigned_on)'),
+  ('index', 'job_assignments_pkey', 'CREATE UNIQUE INDEX job_assignments_pkey ON public.job_assignments USING btree (id)'),
+  ('index', 'job_sites_pkey', 'CREATE UNIQUE INDEX job_sites_pkey ON public.job_sites USING btree (id)'),
+  ('index', 'profiles_pkey', 'CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)'),
+  ('index', 'report_materials_pkey', 'CREATE UNIQUE INDEX report_materials_pkey ON public.report_materials USING btree (id)'),
+  ('index', 'report_materials_report_id_item_id_key', 'CREATE UNIQUE INDEX report_materials_report_id_item_id_key ON public.report_materials USING btree (report_id, item_id)'),
+  ('index', 'report_photos_pkey', 'CREATE UNIQUE INDEX report_photos_pkey ON public.report_photos USING btree (id)'),
+  ('index', 'stock_movements_pkey', 'CREATE UNIQUE INDEX stock_movements_pkey ON public.stock_movements USING btree (id)'),
   ('policy', 'public.audit_log / active_account_required', 'ALL|RESTRICTIVE|authenticated|176b05ec77c677827d162eb85ce43d9d'),
   ('policy', 'public.audit_log / audit_admin_select', 'SELECT|PERMISSIVE|authenticated|8cb00ff23492b9f1816caf1ef00140e2'),
   ('policy', 'public.daily_reports / active_account_required', 'ALL|RESTRICTIVE|authenticated|176b05ec77c677827d162eb85ce43d9d'),
@@ -227,13 +321,31 @@ live as (
   from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prokind in ('f', 'p')
+    and p.prorettype <> 'event_trigger'::regtype
     and not exists (select 1 from pg_depend d
                     where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
   union all
   select 'app_can_call', p.proname || '(' || oidvectortypes(p.proargtypes) || ')', 'yes'
   from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'public' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
+  where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'event_trigger'::regtype
+    and has_function_privilege('authenticated', p.oid, 'execute')
+  union all
+  select 'constraint', c.relname || ' / ' || k.conname, pg_get_constraintdef(k.oid)
+  from pg_constraint k
+  join pg_class c on c.oid = k.conrelid
+  where c.relnamespace = 'public'::regnamespace and k.contype <> 'n'
+  union all
+  select 'default', c.relname || '.' || a.attname, pg_get_expr(d.adbin, d.adrelid)
+  from pg_attrdef d
+  join pg_attribute a on a.attrelid = d.adrelid and a.attnum = d.adnum
+  join pg_class c on c.oid = d.adrelid
+  where c.relnamespace = 'public'::regnamespace and not a.attisdropped
+  union all
+  select 'index', i.relname, pg_get_indexdef(i.oid)
+  from pg_index x
+  join pg_class i on i.oid = x.indexrelid
+  where i.relnamespace = 'public'::regnamespace
   union all
   select 'table', c.relname,
          c.relkind::text || case when c.relkind in ('r', 'p') then ' rls=' || c.relrowsecurity::text else '' end
@@ -291,16 +403,16 @@ diff as (
 ),
 rules(kind, sort, area, if_missing, if_changed, if_unexpected) as (values
   ('function', 10, 'Database functions match the repo', 'PROBLEM', 'PROBLEM', 'CHECK'),
-  ('app_can_call', 20, 'App can call its protected functions', 'PROBLEM', 'PROBLEM', 'OK'),
+  ('app_can_call', 20, 'Protected functions logged-in users can call', 'PROBLEM', 'PROBLEM', 'PROBLEM'),
   ('table', 30, 'Tables and row-level security', 'PROBLEM', 'PROBLEM', 'CHECK'),
   ('column', 40, 'Table columns', 'PROBLEM', 'PROBLEM', 'CHECK'),
-  -- Policy text is compared as Postgres prints it; a different major version
-  -- can print it differently, so then a change only needs a manual look.
-  ('policy', 50, 'Access policies', 'PROBLEM',
-   case when current_setting('server_version_num')::int / 10000 = 18 then 'PROBLEM' else 'CHECK' end, 'PROBLEM'),
+  ('constraint', 42, 'Constraints (rules on stored data)', 'PROBLEM', case when current_setting('server_version_num')::int / 10000 = 18 then 'PROBLEM' else 'CHECK' end, 'CHECK'),
+  ('default', 44, 'Column default values', 'PROBLEM', case when current_setting('server_version_num')::int / 10000 = 18 then 'PROBLEM' else 'CHECK' end, 'CHECK'),
+  ('policy', 50, 'Access policies', 'PROBLEM', case when current_setting('server_version_num')::int / 10000 = 18 then 'PROBLEM' else 'CHECK' end, 'PROBLEM'),
   ('trigger', 60, 'Triggers', 'PROBLEM', 'PROBLEM', 'CHECK'),
   ('enum', 70, 'Fixed value lists (roles, statuses)', 'PROBLEM', 'PROBLEM', 'CHECK'),
   ('view', 80, 'Views', 'PROBLEM', 'CHECK', 'CHECK'),
+  ('index', 85, 'Indexes (speed only)', 'CHECK', 'CHECK', 'CHECK'),
   ('realtime', 90, 'Live-update (realtime) tables', 'PROBLEM', 'PROBLEM', 'CHECK'),
   ('bucket', 100, 'Photo storage bucket', 'PROBLEM', 'PROBLEM', 'CHECK')
 ),
@@ -314,7 +426,10 @@ ranked as (
 ),
 per_change as (
   select kind, change, level,
-         change || ' (' || max(n) || '): ' || string_agg(key, ', ' order by key) filter (where rn <= 8)
+         case when kind = 'app_can_call' and change = 'missing' then 'app cannot call'
+              when kind = 'app_can_call' and change = 'unexpected' then 'callable but should not be'
+              else change end
+           || ' (' || max(n) || '): ' || string_agg(key, ', ' order by key) filter (where rn <= 8)
            || case when max(n) > 8 then ', ...' else '' end as text
   from ranked
   where level <> 'OK'
@@ -338,8 +453,8 @@ protected as (
   where n.nspname = 'public' and p.prosecdef
 ),
 demo as (
-  select (select count(*) from public.job_sites where name in ('Residenza Aurora', 'Galleria Nord', 'Villa Rossi')) as sites,
-         (select count(*) from public.inventory_items where sku in ('CAV-NYM-325', 'BOX-503', 'QDR-12', 'TUB-020')) as items,
+  select (select count(*) from public.job_sites where (name, client_name, city) in (('Residenza Aurora', 'Immobiliare Nord', 'Milano'), ('Galleria Nord', 'Retail Group', 'Bergamo'), ('Villa Rossi', 'Famiglia Rossi', 'Como'))) as sites,
+         (select count(*) from public.inventory_items where (sku, name) in (('CAV-NYM-325', 'Cavo NYM 3x2,5'), ('BOX-503', 'Scatola 503'), ('QDR-12', 'Quadro 12 moduli'), ('TUB-020', 'Tubo corrugato Ø20'))) as items,
          (select count(*) from public.stock_movements where notes = 'Initial demo stock') as movements
 ),
 broken_accounts as (
@@ -378,6 +493,15 @@ extra as (
   union all
   select 160, 'Postgres version (information only)', 'INFO',
          format('live %s; the repo tests use %s', current_setting('server_version'), 18)
+  union all
+  -- Not from the repo: e.g. Supabase's optional rls_auto_enable helper, which
+  -- turns on row-level security for every new table.
+  select 170, 'Event-trigger helpers in public (information only)', 'INFO',
+         coalesce(string_agg(e.evtname || ' runs ' || p.proname || '() on ' || e.evtevent
+                             || case when e.evtenabled = 'D' then ' (disabled)' else '' end, ', '), 'none')
+  from pg_event_trigger e
+  join pg_proc p on p.oid = e.evtfoid
+  where p.pronamespace = 'public'::regnamespace
 )
 select area, status, details
 from (select sort, area, status, details from compared
