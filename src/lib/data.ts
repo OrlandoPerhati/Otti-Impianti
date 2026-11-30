@@ -127,37 +127,6 @@ export function readableSupabaseError(error: unknown, fallback: string) {
   return fallback;
 }
 
-export async function fetchWorkerTodayReport(
-  workerId: string,
-  jobSiteId: string,
-  workDate = businessDateISO(),
-): Promise<{
-  id: string;
-  status: "draft" | "submitted" | "approved" | "rejected";
-} | null> {
-  if (demoMode) return null;
-
-  const { data, error } = await supabase
-    .from("daily_reports")
-    .select("id, status")
-    .eq("worker_id", workerId)
-    .eq("job_site_id", jobSiteId)
-    .eq("work_date", workDate)
-    .is("deleted_at", null)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) throw error;
-
-  return data
-    ? {
-        id: data.id,
-        status: data.status as "draft" | "submitted" | "approved" | "rejected",
-      }
-    : null;
-}
-
 export async function fetchJobSites(): Promise<JobSite[]> {
   if (demoMode) return demoJobSites;
 
@@ -357,50 +326,6 @@ export async function fetchWorkerHome(
       status: row.status,
     })),
   };
-}
-
-export async function submitDailyReport(input: {
-  workerId: string;
-  jobSiteId: string;
-  startTime: string;
-  endTime: string;
-  breakMinutes: number;
-  description: string;
-  problems?: string;
-  materials?: Array<{
-    itemId: string;
-    quantity: number;
-  }>;
-  workDate?: string;
-}) {
-  if (demoMode) return { id: "demo-report", demo: true };
-
-  const materials = (input.materials || [])
-    .filter(
-      (material) =>
-        Boolean(material.itemId) &&
-        Number.isFinite(material.quantity) &&
-        material.quantity > 0,
-    )
-    .map((material) => ({
-      item_id: material.itemId,
-      quantity: material.quantity,
-    }));
-
-  const { data, error } = await supabase.rpc("create_and_submit_daily_report", {
-    p_job_site_id: input.jobSiteId,
-    p_work_date: input.workDate || businessDateISO(),
-    p_start_time: input.startTime,
-    p_end_time: input.endTime,
-    p_break_minutes: input.breakMinutes,
-    p_description: input.description.trim(),
-    p_problems: input.problems?.trim() || null,
-    p_notes: null,
-    p_materials: materials,
-  });
-
-  if (error) throw error;
-  return { id: data as string, demo: false };
 }
 
 export async function fetchPendingReports(): Promise<PendingReport[]> {

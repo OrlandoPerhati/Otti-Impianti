@@ -6,7 +6,7 @@ import { AppText as Text } from "@/components/AppText";
 import { router, useLocalSearchParams } from 'expo-router';
 import { Card, Field, Pill, PrimaryButton, Screen } from '@/components/ui';
 import { useLanguage } from '@/context/LanguageContext';
-import { fetchInventoryDetail, InventoryDetail, recordStockMovement, StockMovementType, updateInventoryItem } from '@/lib/inventoryAdmin';
+import { fetchInventoryDetail, InventoryDetail, recordStockMovement, StockMovementType } from '@/lib/inventoryAdmin';
 import { useTheme, makeThemedStyles, ThemeColors } from '@/theme';
 import { formatDateTime } from '@/lib/date';
 
