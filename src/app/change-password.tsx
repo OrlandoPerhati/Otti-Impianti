@@ -30,7 +30,7 @@ export default function ChangePasswordScreen() {
         confirm: 'Conferma password',
         save: 'Salva password',
         mismatch: 'Le password non corrispondono.',
-        weak: 'Usa almeno 8 caratteri.',
+        weak: 'Usa almeno 8 caratteri ed evita password troppo comuni.',
         error: 'Impossibile aggiornare la password.',
         logout: 'Esci'
       }
@@ -41,7 +41,7 @@ export default function ChangePasswordScreen() {
         confirm: 'Confirm password',
         save: 'Save password',
         mismatch: 'The passwords do not match.',
-        weak: 'Use at least 8 characters.',
+        weak: 'Use at least 8 characters and avoid common passwords.',
         error: 'Could not update the password.',
         logout: 'Log out'
       };
@@ -67,7 +67,9 @@ export default function ChangePasswordScreen() {
       await refreshProfile();
       router.replace('/');
     } catch (e) {
-      setError(e instanceof Error ? e.message : (e as { message?: string })?.message || labels.error);
+      // Supabase rejects short, common or leaked passwords with this code.
+      if ((e as { code?: string })?.code === 'weak_password') setError(labels.weak);
+      else setError(e instanceof Error ? e.message : (e as { message?: string })?.message || labels.error);
     } finally {
       setSaving(false);
     }

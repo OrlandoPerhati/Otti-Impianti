@@ -89,6 +89,35 @@ Before a worker can submit a report, the database needs:
 
 For Phase 2 we can create those test records from the Supabase Dashboard. The next app phase will add owner screens to create/invite workers, create job sites, and receive stock directly from the app.
 
+## 8. Auth settings (check before the pilot)
+
+In the Supabase dashboard open **Authentication**:
+
+- **Sign In / Providers**: turn off **Allow new users to sign up**. Workers get
+  their accounts from the app's Workers screen (the `create-worker` function),
+  which keeps working with sign-ups off.
+- **Sign In / Providers → Email**: set the minimum password length to **8**, the
+  same rule the app's password screens use. Leave the extra character
+  requirements off: the app's screens only explain the length rule.
+- **Prevent use of leaked passwords**: turn it on once the project is on the Pro
+  plan (Free does not include it). When it rejects a password, the app asks for
+  at least 8 characters and no common password.
+- **URL Configuration**: set **Site URL** to the published web app address.
+  Under **Redirect URLs**, add exactly these, with your web app's address in
+  place of `https://APP`:
+  - `https://APP/recover-password` and `ottoimpianti://recover-password`
+    (password reset)
+  - `https://APP/account-email-callback` and
+    `ottoimpianti://account-email-callback` (email change)
+  - for Google sign-in only, the `auth-callback` addresses in
+    `SOCIAL-SIGN-IN-SETUP.md`
+
+Password-reset emails reach workers only once custom SMTP is set up: Supabase's
+built-in mailer only sends to the project's own team members.
+
+The region cannot be changed after the project is created, so check it is an EU
+one (its code starts with `eu-`, for example `eu-central-1`).
+
 ## Security note
 
 Keep RLS enabled. Do not add broad policies such as `using (true)` just to make an error disappear. If a real-data query is blocked, fix the exact policy or workflow instead.

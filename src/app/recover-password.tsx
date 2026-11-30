@@ -55,7 +55,7 @@ export default function RecoverPassword() {
       await refreshProfile().catch(()=>setError(it?"Password aggiornata. Accedi nuovamente se l’app non si riapre.":"Password updated. Sign in again if the app does not reopen."));
     }catch(e){
       const code=e instanceof AccountSecurityError?e.code:"";
-      setError(code==="password_mismatch"?(it?"Le password non corrispondono.":"The passwords do not match."):code==="weak_password"?(it?"Usa almeno 8 caratteri.":"Use at least 8 characters."):code==="password_too_long"?(it?"Usa al massimo 128 caratteri.":"Use at most 128 characters."):(it?"Impossibile completare l’aggiornamento. Riprova o richiedi un nuovo collegamento.":"Could not complete the update. Try again or request a new link."));
+      setError(code==="password_mismatch"?(it?"Le password non corrispondono.":"The passwords do not match."):code==="weak_password"?(it?"Usa almeno 8 caratteri ed evita password troppo comuni.":"Use at least 8 characters and avoid common passwords."):code==="password_too_long"?(it?"Usa al massimo 128 caratteri.":"Use at most 128 characters."):(it?"Impossibile completare l’aggiornamento. Riprova o richiedi un nuovo collegamento.":"Could not complete the update. Try again or request a new link."));
     }finally{setBusy(false);}
   }
   async function cancel(){if(busy)return;try{if(recoveringPassword)await signOut("local");router.replace("/login");}catch{setError(it?"Impossibile uscire. Riprova.":"Could not sign out. Try again.");}}
