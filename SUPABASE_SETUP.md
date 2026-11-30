@@ -112,6 +112,10 @@ In the Supabase dashboard open **Authentication**:
   - for Google sign-in only, the `auth-callback` addresses in
     `SOCIAL-SIGN-IN-SETUP.md`
 
+While the web app is only opened on your own computer (Expo serves it at
+`http://localhost:8081`), use that address as the Site URL and in place of
+`https://APP`. Switch both to the published address before the pilot.
+
 Password-reset emails reach workers only once custom SMTP is set up: Supabase's
 built-in mailer only sends to the project's own team members.
 
