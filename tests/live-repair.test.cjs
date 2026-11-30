@@ -208,3 +208,57 @@ test('removing the test entries deletes nothing if another material would be lef
     assert.equal(await stockOf(db,breaker),5);
   } finally {await db.close();}
 });
+
+test('clearing all work data lists everything first, then deletes it all and keeps the accounts', async () => {
+  const db=await buildExpectedDb();
+  try {
+    await seedAccounts(db);
+    await db.exec(read('supabase/002_demo_business_data.sql'));
+    const site=(await one(db,"select id from public.job_sites where name='Residenza Aurora'")).id;
+    await db.query('insert into public.job_assignments(job_site_id, worker_id) values ($1,$2)',[site,worker]);
+    const entry=await addEntry(db,{date:'2026-09-23',site});
+    await useMaterial(db,entry,await itemId(db,'QDR-12'),1);
+    await db.query("insert into public.report_photos(report_id, storage_path, phase) values ($1,$2,'after')",[entry,`${worker}/${entry}/after-1.jpg`]);
+    await db.query("insert into storage.objects(id, name, bucket_id) values (gen_random_uuid(),$1,'report-photos')",[`${worker}/${entry}/after-1.jpg`]);
+    await addEntry(db,{date:'2026-09-22',kind:'intervento',title:'photo test',deleted:true});
+
+    // Run as it is: a preview that deletes nothing.
+    const preview=read('ops/clear-all-work-data.sql');
+    const before=await counts(db);
+    const listed=lastRows(await db.exec(preview)).map(row=>[row.what,row.details]);
+    assert.deepEqual(listed,[
+      ['PREVIEW: nothing deleted','Everything listed below would be deleted. To do it, change false to true on the DELETE SWITCH line and run again.'],
+      ['Job site','Galleria Nord · client Retail Group, Bergamo · planned'],
+      ['Job site','Residenza Aurora · client Immobiliare Nord, Milano · active'],
+      ['Job site','Villa Rossi · client Famiglia Rossi, Como · completed'],
+      ['Worker assignments to job sites','1'],
+      ['Material','Cavo NYM 3x2,5 (CAV-NYM-325) · stock 40 m'],
+      ['Material','Quadro 12 moduli (QDR-12) · stock 5 pz'],
+      ['Material','Scatola 503 (BOX-503) · stock 320 pz'],
+      ['Material','Tubo corrugato Ø20 (TUB-020) · stock 120 m'],
+      ['Work entries','Test Worker: 2 (2026-09-22 to 2026-09-23), 1 of them deleted earlier'],
+      ['Stock movements','5'],
+      ['Photo files in Storage','1 file(s) in 1 folder(s) in report-photos: delete these folders in Storage once the rest is cleared'],
+      ['Accounts (kept)','Test Admin (admin), Test Worker'],
+    ]);
+    assert.deepEqual(await counts(db),before);
+
+    // Flip the switch: the same list, now deleted.
+    const switchLine='delete_now constant boolean := false;';
+    assert.equal(preview.split(switchLine).length,2);
+    const clear=preview.replace(switchLine,'delete_now constant boolean := true;');
+    assert.deepEqual(lastRows(await db.exec(clear)).map(row=>[row.what,row.details]),
+      [['DELETED','Everything listed below was deleted.'],...listed.slice(1)]);
+    const tables=(await db.query("select tablename from pg_tables where schemaname='public' and tablename not in ('profiles','audit_log') order by 1")).rows;
+    for (const {tablename} of tables) assert.equal((await one(db,`select count(*)::int as n from public.${tablename}`)).n,0,tablename);
+    assert.equal((await one(db,'select count(*)::int as n from public.profiles')).n,2);
+    assert.equal((await one(db,'select count(*)::int as n from storage.objects')).n,1);
+    assert.deepEqual((await db.query("select metadata from public.audit_log where action='work_data_cleared'")).rows.map(row=>row.metadata),
+      [{job_sites:3,assignments:1,materials:4,work_entries:2,stock_movements:5}]);
+    assert.deepEqual(notOk((await db.query(read('ops/live-state-check.sql'))).rows),[]);
+
+    // Running it again finds nothing more; only the photo file waits to be deleted in Storage.
+    assert.deepEqual(lastRows(await db.exec(clear)).map(row=>row.what),['Nothing to delete','Photo files in Storage','Accounts (kept)']);
+    assert.equal((await one(db,"select count(*)::int as n from public.audit_log where action='work_data_cleared'")).n,1);
+  } finally {await db.close();}
+});
