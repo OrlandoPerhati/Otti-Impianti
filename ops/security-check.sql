@@ -1,5 +1,8 @@
 -- Read-only checks for the deployed Supabase project.
 -- Run as project owner in the SQL Editor or through the connected project.
+-- The SQL Editor only shows the LAST query's result when you run them all:
+-- select one query at a time and press Run. For a one-table summary that also
+-- compares the project with the repo's migrations, use live-state-check.sql.
 select schemaname, tablename, rowsecurity
 from pg_tables
 where schemaname='public' and tablename in

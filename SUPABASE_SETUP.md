@@ -25,7 +25,8 @@ Do not re-run these files on a project that already has data. Later files
 replace functions from earlier ones (for example `complete_password_change` is
 tightened in 019), so re-running an older file would bring back the older,
 weaker version. To check an existing project, run the read-only
-`ops/security-check.sql` instead.
+`ops/live-state-check.sql` instead: it compares the project with these files
+and returns one short table (OK / CHECK / PROBLEM per area).
 
 ## 3. Create the owner account
 
