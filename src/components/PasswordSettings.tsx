@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/hooks/useUpdateBlocker";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { AppText as Text } from "./AppText";
@@ -22,6 +23,7 @@ export function PasswordSettings() {
   const [revokeOthers, setRevokeOthers] = useState(true);
   const [needsCode, setNeedsCode] = useState(false);
   const [busy, setBusy] = useState(false);
+  useUpdateBlocker(busy || !!(current || password || confirm || nonce));
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
   const messages: Record<string,string> = it ? {

@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/hooks/useUpdateBlocker";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet } from "react-native";
@@ -13,6 +14,7 @@ export default function NewInventoryItemScreen() {
 
   const { language } = useLanguage();
   const [sku, setSku] = useState(''); const [name, setName] = useState(''); const [category, setCategory] = useState(''); const [unit, setUnit] = useState('pz'); const [minStock, setMinStock] = useState('0'); const [price, setPrice] = useState('0'); const [saving, setSaving] = useState(false);
+  useUpdateBlocker(saving || !!(sku || name || category) || unit !== 'pz' || minStock !== '0' || price !== '0');
   const labels = language === 'it'
     ? { back:'Magazzino', title:'Nuovo materiale', sku:'SKU / codice', name:'Nome', category:'Categoria', unit:'Unità', min:'Scorta minima', price:'Prezzo acquisto', save:'Crea materiale', error:'Impossibile creare il materiale.' }
     : { back:'Inventory', title:'New material', sku:'SKU / code', name:'Name', category:'Category', unit:'Unit', min:'Minimum stock', price:'Purchase price', save:'Create material', error:'Could not create material.' };

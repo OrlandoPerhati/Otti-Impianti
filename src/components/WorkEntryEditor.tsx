@@ -1,6 +1,7 @@
 import { AppDialog } from "./AppDialog";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import { useBusinessDate } from "@/hooks/useBusinessDate";
+import { useUpdateBlocker } from "@/hooks/useUpdateBlocker";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { AppText as Text } from "@/components/AppText";
@@ -74,6 +75,7 @@ export function WorkEntryEditor({
   const [loaded, setLoaded] = useState(!reportId);
   const lock = useRef(false);
   const [successOpen, setSuccessOpen] = useState(false);
+  useUpdateBlocker(dirty || busy || photos.length > 0);
   const patch = (values: Partial<WorkEntry>) => {
     setDirty(true);
     setEntry((e) => ({ ...e, ...values }));

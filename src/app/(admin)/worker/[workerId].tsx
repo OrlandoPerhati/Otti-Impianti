@@ -1,3 +1,4 @@
+import { employmentLevelLabel } from "@/i18n";
 import { HoverableRow } from "@/components/HoverableRow";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import React, { useCallback, useEffect, useState } from 'react';
@@ -148,7 +149,7 @@ export default function WorkerJobSiteDetailScreen() {
         </View>
 
         <Card style={styles.profileCard}>
-          <InfoRow label={labels.role} value={detail.worker.role} />
+          <InfoRow label={labels.role} value={employmentLevelLabel(detail.worker.role, language)} />
           <InfoRow label={labels.phone} value={detail.worker.phone} />
         </Card>
 

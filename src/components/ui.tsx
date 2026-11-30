@@ -1,5 +1,3 @@
-import { BlurView } from "expo-blur";
-import { WorkspaceBackdrop } from "./WorkspaceBackdrop";
 import { useAuth } from "@/context/AuthContext";
 import { SoftEnter } from "./SoftEnter";
 import React, {
@@ -7,6 +5,7 @@ import React, {
   useCallback,
   useEffect,
   useRef,
+  useState,
 } from "react";
 import { Platform, KeyboardAvoidingView, Pressable, StyleProp, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from "react-native";
 import { AppText as Text } from "@/components/AppText";
@@ -15,6 +14,12 @@ import { useFocusEffect, useSegments } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { glassStyle, useTheme, makeThemedStyles, ThemeColors } from "@/theme";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { TextTone } from "./AppText";
+import { GlassLayer, GlassSheen } from "./Glass";
+import { glassHoverStyle } from "@/theme";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Animated from "react-native-reanimated";
+import { useGlassPress } from "@/hooks/useGlassPress";
 
 export function Screen({
   children,
@@ -110,8 +115,7 @@ export function Screen({
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={insideTabs ? ["top", "left", "right"] : ["top", "left", "right", "bottom"]}>
-      {!isDesktopWeb && user ? <WorkspaceBackdrop soft /> : null}
+    <TextTone tone="backdrop"><SafeAreaView style={styles.safe} edges={insideTabs ? ["top", "left", "right"] : ["top", "left", "right", "bottom"]}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "web" ? undefined : "padding"}>
       <SoftEnter>
         <View
@@ -134,7 +138,7 @@ export function Screen({
         </View>
       </SoftEnter>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </SafeAreaView></TextTone>
   );
 }
 
@@ -166,10 +170,11 @@ export function Card({
 }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
   const styles = useStyles();
 
-  return <View style={[styles.card, glassStyle, style]}>
-    {Platform.OS === "ios" && <BlurView pointerEvents="none" intensity={18} tint="light" style={StyleSheet.absoluteFill} />}
+  const radius = StyleSheet.flatten(style)?.borderRadius;
+  return <TextTone tone="surface"><View style={[styles.card, glassStyle, style]}>
+    <GlassLayer radius={typeof radius === "number" ? radius : 22}/>
     {children}
-  </View>;
+  </View></TextTone>;
 }
 
 export function MetricCard({ value, label }: { value: string; label: string }) {
@@ -212,9 +217,9 @@ export function Pill({
           : styles.pillTextBlue;
 
   return (
-    <View style={[styles.pill, backgroundStyle]}>
+    <TextTone tone="surface"><View style={[styles.pill, backgroundStyle]}>
       <Text style={[styles.pillText, textStyle]}>{label}</Text>
-    </View>
+    </View></TextTone>
   );
 }
 
@@ -227,46 +232,70 @@ export function PrimaryButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
-  const styles = useStyles();
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.primaryButton,
-        pressed && !disabled && styles.buttonPressed,
-        disabled && styles.buttonDisabled,
-      ]}
-    >
-      <Text style={styles.primaryButtonText}>{label}</Text>
-    </Pressable>
-  );
+  return <ActionButton label={label} onPress={onPress} disabled={disabled} variant="primary"/>;
 }
 
 export function SecondaryButton({
   label,
   onPress,
+  disabled = false,
 }: {
   label: string;
   onPress: () => void;
+  disabled?: boolean;
 }) {
-  const styles = useStyles();
+  return <ActionButton label={label} onPress={onPress} disabled={disabled} variant="secondary"/>;
+}
 
-  return (
+/** Red is reserved for account sign-out, removal and destructive confirmations. */
+export function DangerButton({label,onPress,disabled=false,subtle=false,icon="delete-outline"}: {
+  label:string; onPress:()=>void; disabled?:boolean; subtle?:boolean;
+  icon?:React.ComponentProps<typeof MaterialCommunityIcons>["name"];
+}) {
+  return <ActionButton label={label} onPress={onPress} disabled={disabled} variant={subtle ? "dangerSubtle" : "danger"} icon={icon}/>;
+}
+
+function ActionButton({label,onPress,disabled=false,variant,icon}: {
+  label:string; onPress:()=>void; disabled?:boolean;
+  variant:"primary"|"secondary"|"danger"|"dangerSubtle";
+  icon?:React.ComponentProps<typeof MaterialCommunityIcons>["name"];
+}) {
+  const {colors} = useTheme();
+  const styles = useStyles();
+  const [hovered,setHovered] = useState(false), [focused,setFocused] = useState(false), [pressed,setPressed] = useState(false);
+  const springStyle = useGlassPress({pressed,hovered});
+  const danger = variant === "danger" || variant === "dangerSubtle";
+  const filled = variant === "primary" || variant === "danger";
+  const textColor = filled ? colors.primaryText : danger ? colors.red : colors.blue;
+  return <TextTone tone="surface"><Animated.View style={[{minWidth:0,maxWidth:"100%"},springStyle]}>
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{disabled}}
+      disabled={disabled}
       onPress={onPress}
+      onHoverIn={()=>setHovered(true)} onHoverOut={()=>setHovered(false)}
+      onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
+      onPressIn={()=>setPressed(true)} onPressOut={()=>setPressed(false)}
       style={({ pressed }) => [
-        styles.secondaryButton,
-        glassStyle,
-        pressed && styles.buttonPressed,
+        filled ? styles.primaryButton : styles.secondaryButton,
+        variant === "danger" && {backgroundColor:colors.danger,shadowColor:colors.danger},
+        variant === "dangerSubtle" && {backgroundColor:colors.redSoft,borderColor:colors.dangerBorder},
+        !filled && glassStyle, glassHoverStyle,
+        hovered && !disabled && {backgroundColor:filled ? (danger ? colors.dangerHover : colors.primaryHover) : danger ? colors.redSoft : colors.hover},
+        focused && {borderWidth:2,borderColor:danger ? colors.danger : colors.accent},
+        pressed && !disabled && styles.buttonPressed,
+        disabled && styles.buttonDisabled,
       ]}
     >
-      <Text style={styles.secondaryButtonText}>{label}</Text>
+      {({pressed})=><>
+        <GlassSheen active={!disabled && (hovered || focused || pressed)}/>
+        <View style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:8,maxWidth:"100%"}}>
+          {icon && <MaterialCommunityIcons name={icon} size={20} color={textColor}/>}
+          <Text style={[filled ? styles.primaryButtonText : styles.secondaryButtonText,{color:textColor}]}>{label}</Text>
+        </View>
+      </>}
     </Pressable>
-  );
+  </Animated.View></TextTone>;
 }
 
 export function Field(props: TextInputProps & { label: string }) {
@@ -293,14 +322,14 @@ const cardShadow = (colors: ThemeColors) =>
   Platform.OS === "web"
     ? {
         shadowColor: colors.shadow,
-        shadowOpacity: 0.055,
-        shadowRadius: 18,
-        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.16,
+        shadowRadius: 24,
+        shadowOffset: { width: 0, height: 12 },
       }
     : {
         shadowColor: colors.shadow,
-        shadowOpacity: 0.045,
-        shadowRadius: 10,
+        shadowOpacity: 0.10,
+        shadowRadius: 14,
         shadowOffset: { width: 0, height: 5 },
         elevation: 2,
       };
@@ -341,7 +370,7 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
     borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.card,
+    backgroundColor: colors.input,
     borderWidth: 1,
     borderColor: colors.border,
     ...cardShadow(colors),
@@ -467,6 +496,9 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 13,
     maxWidth: "100%",
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
     shadowColor: colors.blue,
     shadowOpacity: 0.16,
     shadowRadius: 9,
@@ -493,6 +525,7 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    overflow: "hidden",
   },
 
   secondaryButtonText: {
@@ -503,8 +536,7 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
   },
 
   buttonPressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.99 }],
+    opacity: 0.90,
   },
 
   buttonDisabled: {
@@ -531,7 +563,7 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSubtle,
     borderRadius: 15,
-    backgroundColor: colors.card,
+    backgroundColor: colors.input,
     color: colors.text,
     fontSize: 16,
   },

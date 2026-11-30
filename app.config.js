@@ -8,6 +8,16 @@ module.exports = ({ config }) => {
   return {
     ...config,
     version: "1.0.0",
+    runtimeVersion: { policy: "fingerprint" },
+    updates: {
+      ...config.updates,
+      url: `https://u.expo.dev/${config.extra.eas.projectId}`,
+      enabled: true,
+      checkAutomatically: "ON_LOAD",
+      // Start from the installed/cached version immediately, including offline.
+      fallbackToCacheTimeout: 0,
+      useEmbeddedUpdate: true,
+    },
     userInterfaceStyle: "light",
     icon: "./assets/store/icon.png",
     ios: { ...config.ios, usesAppleSignIn: true, buildNumber: config.ios?.buildNumber || "1" },
@@ -17,7 +27,7 @@ module.exports = ({ config }) => {
       versionCode: config.android?.versionCode || 1,
       adaptiveIcon: {
         foregroundImage: "./assets/store/adaptive-foreground.png",
-        backgroundColor: "#253745",
+        backgroundColor: "#071728",
       },
       blockedPermissions: [
         ...new Set([

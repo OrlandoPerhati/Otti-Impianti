@@ -1,3 +1,4 @@
+import { employmentLevelLabel } from "@/i18n";
 import { HoverableRow } from "@/components/HoverableRow";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import { ReportPhoto } from '@/components/ReportPhoto';
@@ -118,6 +119,7 @@ export default function JobSiteDetailScreen() {
           <View style={styles.headingActions}>
             {statusPill()}
             <HoverableRow
+              surface
               accessibilityRole="button"
               onPress={() =>
                 router.push({
@@ -149,7 +151,8 @@ export default function JobSiteDetailScreen() {
           {tabs.map((tab) => {
             const selected = tab.key === activeTab;
             return (
-              <HoverableRow accessibilityRole="button"
+              <HoverableRow surface accessibilityRole="button"
+                accessibilityState={{selected}}
                 key={tab.key}
                 onPress={() => setActiveTab(tab.key)}
                 style={[styles.tab, selected && styles.tabActive]}
@@ -198,7 +201,7 @@ export default function JobSiteDetailScreen() {
                   <View style={styles.rowBetween}>
                     <View style={styles.flex}>
                       <Text style={styles.itemTitle}>{worker.fullName}</Text>
-                      <Text style={styles.itemMeta}>{worker.role} · {worker.phone}</Text>
+                      <Text style={styles.itemMeta}>{employmentLevelLabel(worker.role, language)} · {worker.phone}</Text>
                     </View>
                     <Text style={{ color: colors.blue, fontSize: 28, lineHeight: 28 }}>›</Text>
                   </View>

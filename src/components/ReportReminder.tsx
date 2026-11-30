@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Platform, Pressable } from "react-native";
-import { AppText as Text } from "@/components/AppText";
+import { AppText as Text, TextTone } from "@/components/AppText";
 import { router, useFocusEffect } from "expo-router";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
@@ -69,7 +69,7 @@ export function ReportReminder() {
   );
   if (!due) return null;
   return (
-    <Pressable
+    <TextTone tone="surface"><Pressable
       accessibilityRole="button"
       onPress={() => router.navigate("/(worker)/(tabs)/report")}
       style={{
@@ -83,6 +83,6 @@ export function ReportReminder() {
           ? "16:45 · Ricordati di completare e inviare i report di oggi."
           : "16:45 · Remember to complete and submit today’s reports."}
       </Text>
-    </Pressable>
+    </Pressable></TextTone>
   );
 }

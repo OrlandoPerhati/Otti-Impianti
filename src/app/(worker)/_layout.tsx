@@ -3,7 +3,6 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/context/AuthContext';
 import { WebSidebar } from '@/components/WebSidebar';
 import { glassStyle, useTheme, makeThemedStyles, ThemeColors } from '@/theme';
-import { WorkspaceBackdrop } from '@/components/WorkspaceBackdrop';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 
@@ -33,6 +32,7 @@ export default function WorkerLayout() {
     >
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="report-detail/[id]" />
+      <Stack.Screen name="edit-account" />
     </Stack>
   );
 
@@ -42,7 +42,7 @@ export default function WorkerLayout() {
 
   return (
     <View style={styles.webShell}>
-      <WorkspaceBackdrop />
+      
       <View style={[styles.frame, glassStyle]}>
       <WebSidebar role="worker" />
       <View style={styles.webContent}>
@@ -57,7 +57,7 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
   webShell: {
     flex: 1,
     padding: 18,
-    backgroundColor: colors.bg
+    backgroundColor: "transparent"
   },
   frame: {
     flex: 1,

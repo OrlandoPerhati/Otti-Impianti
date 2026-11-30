@@ -47,6 +47,8 @@ export default function ActivityScreen() {
       worker_deactivated: it ? "Account disattivato" : "Account deactivated",
       worker_deletion_requested: it ? "Eliminazione richiesta" : "Deletion requested",
       worker_activated: it ? "Account riattivato" : "Account reactivated",
+      account_details_updated: it ? "Dati account aggiornati" : "Account details updated",
+      account_email_changed: it ? "Email account aggiornata" : "Account email updated",
     };
     return names[action] || action.replaceAll("_", " ");
   }
@@ -54,7 +56,7 @@ export default function ActivityScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={styles.link}>‹ {it ? "Profilo" : "Profile"}</Text></Pressable>
       <Text style={styles.title}>{it ? "Registro attività" : "Activity log"}</Text>
-      <View style={styles.tabs}>
+      <Card style={{padding:5}}><View style={styles.tabs}>
         {[false, true].map(value => <Pressable key={String(value)} accessibilityRole="tab"
           accessibilityState={{selected: accounts === value}}
           onPress={() => setAccounts(value)} style={[styles.tab, accounts === value && styles.selected]}>
@@ -62,7 +64,7 @@ export default function ActivityScreen() {
             ? (it ? "Account disattivati / eliminati" : "Deactivated / deleted accounts")
             : (it ? "Tutte le attività" : "All activity")}</Text>
         </Pressable>)}
-      </View>
+      </View></Card>
       {!!error && <Card><Text style={styles.error}>{error}</Text>
         <Pressable accessibilityRole="button" onPress={() => load()}><Text style={styles.link}>{it ? "Riprova" : "Retry"}</Text></Pressable>
       </Card>}

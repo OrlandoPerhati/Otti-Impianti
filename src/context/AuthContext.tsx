@@ -11,6 +11,8 @@ import { AppUser, UserRole } from "@/types";
 import { demoMode, supabase, supabaseConfigured } from "@/lib/supabase";
 import { useLanguage } from "@/context/LanguageContext";
 import { waitForSocialExchange } from "@/lib/socialAuth";
+import { waitForEmailExchange } from "@/lib/accountEmail";
+import { previewAccount } from "@/lib/accountProfiles";
 
 type AuthContextValue = {
   user: AppUser | null;
@@ -36,7 +38,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   async function loadProfile(userId: string, email: string): Promise<AppUser> {
     const { data, error: profileError } = await supabase
       .from("profiles")
-      .select("id, full_name, role, active, must_change_password")
+      .select("id, full_name, phone, role, active, must_change_password")
       .eq("id", userId)
       .single();
 
@@ -52,6 +54,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       id: data.id,
       email,
       fullName: data.full_name,
+      phone: data.phone || "",
       role: data.role as UserRole,
       mustChangePassword: Boolean(data.must_change_password),
       active: Boolean(data.active),
@@ -79,6 +82,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       timer = setTimeout(async () => {
         try {
           await waitForSocialExchange();
+          await waitForEmailExchange();
           if (!mounted || request !== generation) return;
           const profile = await loadProfile(session.user.id, session.user.email || "");
           if (mounted && request === generation) {
@@ -160,7 +164,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }
 
   async function refreshProfile() {
-    if (demoMode || !supabaseConfigured) return;
+    if (demoMode) {
+      setUser(previous => previous ? {...previous, ...previewAccount(previous)} : previous);
+      return;
+    }
+    if (!supabaseConfigured) return;
     const { data, error: identityError } = await supabase.auth.getUser();
     if (identityError || !data.user) { setUser(null); throw new Error(t("login.authError")); }
     try {

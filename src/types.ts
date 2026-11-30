@@ -4,6 +4,7 @@ export type AppUser = {
   id: string;
   email: string;
   fullName: string;
+  phone?: string;
   role: UserRole;
   mustChangePassword: boolean;
   active: boolean;

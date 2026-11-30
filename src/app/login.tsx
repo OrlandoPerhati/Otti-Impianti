@@ -7,7 +7,6 @@ import { router } from "expo-router";
 import { AppText as Text } from "@/components/AppText";
 import { AppScrollView } from "@/components/AppScrollView";
 import { Card, SecondaryButton } from "@/components/ui";
-import { WorkspaceBackdrop } from "@/components/WorkspaceBackdrop";
 import { SocialSignInButtons } from "@/components/SocialSignInButtons";
 import { PasswordResetDialog } from "@/components/PasswordResetDialog";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -50,7 +49,7 @@ export default function LoginScreen() {
   }
   if (loading && !email && !password && !providerBusy) return <View style={styles.loading}><ActivityIndicator size="large" color={colors.blue}/></View>;
   return <SafeAreaView style={styles.safe}>
-    <WorkspaceBackdrop soft/>
+    
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "web" ? undefined : "padding"}>
       <AppScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View testID="login-form" style={styles.form}>
@@ -104,8 +103,8 @@ export default function LoginScreen() {
 }
 
 const useStyles = makeThemedStyles(colors=>StyleSheet.create({
-  safe:{flex:1,backgroundColor:colors.bg},fill:{flex:1,minWidth:0},
-  loading:{flex:1,backgroundColor:colors.bg,alignItems:"center",justifyContent:"center"},
+  safe:{flex:1,backgroundColor:"transparent"},fill:{flex:1,minWidth:0},
+  loading:{flex:1,backgroundColor:"transparent",alignItems:"center",justifyContent:"center"},
   content:{flexGrow:1,justifyContent:"center",alignItems:"center",paddingHorizontal:16,paddingVertical:24},
   form:{width:"100%",maxWidth:420,minWidth:0},card:{padding:20,borderRadius:24,gap:12},
   headingBlock:{alignItems:"center",gap:6,marginTop:4,marginBottom:10},

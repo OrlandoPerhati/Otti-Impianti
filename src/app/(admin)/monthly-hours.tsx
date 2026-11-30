@@ -49,9 +49,9 @@ export default function MonthlyHours() {
       <HoverableRow accessibilityRole="button" style={s.back} onPress={() => router.replace("/(admin)/(tabs)/dashboard")}><Text style={s.link}>‹ {t("common.home")}</Text></HoverableRow>
       <Header title={it ? "Ore lavorate" : "Monthly hours"} />
       <View style={s.line}>
-        <HoverableRow accessibilityRole="button" accessibilityLabel={it ? "Mese precedente" : "Previous month"} style={s.arrow} onPress={() => shift(-1)}><Text style={s.link}>‹</Text></HoverableRow>
+        <HoverableRow surface accessibilityRole="button" accessibilityLabel={it ? "Mese precedente" : "Previous month"} style={s.arrow} onPress={() => shift(-1)}><Text style={s.link}>‹</Text></HoverableRow>
         <Text style={[s.name, {flex: 1, minWidth: 0, textAlign: "center"}]}>{monthName}</Text>
-        <HoverableRow accessibilityRole="button" accessibilityLabel={it ? "Mese successivo" : "Next month"} style={s.arrow} onPress={() => shift(1)}><Text style={s.link}>›</Text></HoverableRow>
+        <HoverableRow surface accessibilityRole="button" accessibilityLabel={it ? "Mese successivo" : "Next month"} style={s.arrow} onPress={() => shift(1)}><Text style={s.link}>›</Text></HoverableRow>
       </View>
       {loading ? <Text>{it ? "Caricamento…" : "Loading…"}</Text> : error ?
         <HoverableRow accessibilityRole="button" onPress={() => setReload(n => n + 1)}><Text>{error}</Text><Text style={s.link}>{it ? "Riprova" : "Retry"}</Text></HoverableRow> : <>

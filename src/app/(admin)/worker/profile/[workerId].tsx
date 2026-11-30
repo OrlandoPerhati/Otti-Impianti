@@ -1,3 +1,4 @@
+import { HoverableRow } from "@/components/HoverableRow";
 import { AppDialog } from "@/components/AppDialog";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import { EmploymentLevel } from "@/components/EmploymentLevel";
@@ -5,8 +6,9 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { AppText as Text } from "@/components/AppText";
 import { router, useLocalSearchParams } from "expo-router";
-import { Card, Pill, Screen, SecondaryButton } from "@/components/ui";
+import { Card, DangerButton, Pill, Screen, SecondaryButton } from "@/components/ui";
 import { useLanguage } from "@/context/LanguageContext";
+import { useAuth } from "@/context/AuthContext";
 import {
   AdminWorkerSummary,
   fetchAdminWorkerSummary,
@@ -22,6 +24,7 @@ export default function GlobalWorkerProfileScreen() {
 
   const { workerId } = useLocalSearchParams<{ workerId: string }>();
   const { language, t } = useLanguage();
+  const { user } = useAuth();
   const [worker, setWorker] = useState<AdminWorkerSummary | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -137,15 +140,15 @@ export default function GlobalWorkerProfileScreen() {
           <Row
             label={labels.role}
             value={
-              worker.role === "supervisor"
-                ? t("common.supervisor")
-                : t("common.worker")
+              t(`common.${worker.role}`)
             }
           />
           <Row label={labels.phone} value={worker.phone} />
           <Row label={labels.currentSite} value={worker.currentSite || "—"} />
         </Card>
-        {!worker.deletionRequestedAt && <EmploymentLevel workerId={worker.id} />}
+        {!worker.deletionRequestedAt && user?.role === "admin" && <SecondaryButton label={it ? "Modifica dati" : "Edit details"}
+          onPress={() => router.push({pathname:"/(admin)/edit-account",params:{userId:worker.id}})}/>}
+        {!worker.deletionRequestedAt && worker.role !== "admin" && <EmploymentLevel workerId={worker.id} />}
         <View style={styles.metrics}>
           <Metric value={String(worker.reportCount)} label={labels.reports} />
           <Metric
@@ -157,7 +160,7 @@ export default function GlobalWorkerProfileScreen() {
             label={labels.hours}
           />
         </View>
-        {!worker.deletedAt && <View style={styles.actions}>
+        {!worker.deletedAt && worker.role !== "admin" && user?.role === "admin" && <View style={styles.actions}>
           {!worker.deletionRequestedAt && <View style={styles.flex}>
             <SecondaryButton
               label={
@@ -169,7 +172,7 @@ export default function GlobalWorkerProfileScreen() {
             />
           </View>}
           <View style={styles.flex}>
-            <SecondaryButton
+            <DangerButton subtle
               label={worker.deletionRequestedAt
                 ? (it ? "Riprova eliminazione" : "Retry deletion")
                 : (it ? "Elimina account" : "Delete account")}
@@ -188,10 +191,8 @@ export default function GlobalWorkerProfileScreen() {
                 ? "L’accesso verrà eliminato definitivamente. Potrai creare un nuovo account con la stessa email. I rapportini, le ore e le foto resteranno nella cronologia di questo lavoratore."
                 : "Login access will be permanently deleted. You can create a new account with the same email. Reports, hours and photos will stay in this worker’s history."}</Text>
               {!!deleteError && <Text style={{color: colors.red, marginVertical: 12}}>{deleteError}</Text>}
-              <Pressable disabled={deleting} accessibilityRole="button" onPress={removeAccount} style={{paddingVertical: 16}}>
-                <Text style={{color: colors.red, fontWeight: "800"}}>{deleting
-                  ? (it ? "Eliminazione…" : "Deleting…") : (it ? "Elimina account" : "Delete account")}</Text>
-              </Pressable>
+              <View style={{marginTop:16,marginBottom:8}}><DangerButton disabled={deleting} onPress={removeAccount}
+                label={deleting ? (it ? "Eliminazione…" : "Deleting…") : (it ? "Elimina account" : "Delete account")}/></View>
               <Pressable disabled={deleting} accessibilityRole="button" onPress={() => setConfirmDelete(false)}>
                 <Text style={styles.back}>{it ? "Annulla" : "Cancel"}</Text>
               </Pressable>
@@ -200,7 +201,7 @@ export default function GlobalWorkerProfileScreen() {
         <Text style={styles.section}>{labels.history}</Text>
         {worker.reports.length ? (
           worker.reports.map((report) => (
-            <Pressable accessibilityRole="button"
+            <HoverableRow accessibilityRole="button"
               key={report.id}
               onPress={() =>
                 router.push({
@@ -238,7 +239,7 @@ export default function GlobalWorkerProfileScreen() {
                   {report.description}
                 </Text>
               </Card>
-            </Pressable>
+            </HoverableRow>
           ))
         ) : (
           <Card>

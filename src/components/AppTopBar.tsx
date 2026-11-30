@@ -31,7 +31,7 @@ export function AppTopBar() {
           justifyContent: "space-between",
         }}
       >
-        {isDesktopWeb && <Text style={{color: colors.muted, fontSize: 12, fontWeight: "600"}}>{formatDate(date)}</Text>}
+        {isDesktopWeb && <Text style={{color: colors.mutedOnBackdrop, fontSize: 12, fontWeight: "600"}}>{formatDate(date)}</Text>}
         {!isDesktopWeb ? (
           <Pressable
             accessibilityRole="button"
@@ -53,7 +53,7 @@ export function AppTopBar() {
           >
             <BrandLogo size={36} />
             <Text
-              style={{ color: colors.navy, fontSize: 17, fontWeight: "800", flexShrink: 1 }}
+              style={{ color: colors.onBackdrop, fontSize: 17, fontWeight: "800", flexShrink: 1 }}
             >
               Otti Impianti
             </Text>

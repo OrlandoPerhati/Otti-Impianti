@@ -1,3 +1,4 @@
+import { HoverableRow } from "@/components/HoverableRow";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
@@ -8,6 +9,7 @@ import { useTheme, makeThemedStyles, ThemeColors } from '@/theme';
 import { useLanguage } from '@/context/LanguageContext';
 import { fetchWorkers } from '@/lib/data';
 import { Worker } from '@/types';
+import { employmentLevelLabel } from '@/i18n';
 
 export default function WorkersScreen() {
   const styles = useStyles();
@@ -29,10 +31,10 @@ export default function WorkersScreen() {
   return <Screen onRefresh={refresh} refreshing={refreshing}><ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
     <Header title={t('workers.title')} right={<Pressable accessibilityRole="button" onPress={() => router.push('/(admin)/worker/new')} style={({pressed}) => [styles.add, pressed && {opacity:0.75}]}><Text style={styles.addText}>{addLabel}</Text></Pressable>} />
     {error ? <Card><Text style={styles.error}>{error}</Text></Card> : null}
-    {workers.map((worker) => <Pressable accessibilityRole="button" key={worker.id} onPress={() => router.push({pathname:'/(admin)/worker/profile/[workerId]',params:{workerId:worker.id}})} style={({pressed}) => pressed && {opacity:0.65}}><Card>
-      <View style={styles.head}><View style={styles.flex}><Text style={styles.name}>{worker.fullName}</Text><Text style={styles.role}>{worker.roleLabel} · {worker.phone}</Text></View><Text style={styles.chevron}>›</Text></View>
+    {workers.map((worker) => <HoverableRow accessibilityRole="button" key={worker.id} onPress={() => router.push({pathname:'/(admin)/worker/profile/[workerId]',params:{workerId:worker.id}})} style={({pressed}) => pressed && {opacity:0.65}}><Card>
+      <View style={styles.head}><View style={styles.flex}><Text style={styles.name}>{worker.fullName}</Text><Text style={styles.role}>{employmentLevelLabel(worker.roleLabel, language)} · {worker.phone}</Text></View><Text style={styles.chevron}>›</Text></View>
       <View style={styles.stats}><View style={styles.stat}><Text style={styles.statValue}>{worker.siteName}</Text><Text style={styles.statLabel}>{t('workers.jobSite')}</Text></View><View style={styles.stat}><Text style={styles.statValue}>{worker.hoursThisMonth.toFixed(1)}h</Text><Text style={styles.statLabel}>{t('workers.monthHours')}</Text></View><View style={styles.stat}><Text style={styles.statValue}>{worker.reportsThisMonth}</Text><Text style={styles.statLabel}>{t('workers.reports')}</Text></View></View>
-    </Card></Pressable>)}
+    </Card></HoverableRow>)}
   </ScrollView></Screen>;
 }
 

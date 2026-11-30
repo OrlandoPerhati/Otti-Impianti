@@ -1,3 +1,4 @@
+import { HoverableRow } from "@/components/HoverableRow";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import React, {
   useCallback,
@@ -14,6 +15,7 @@ import { fetchJobSites } from '@/lib/data';
 import { JobSite } from '@/types';
 import { router, useFocusEffect } from 'expo-router';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
+import { useRealtimeRefresh } from '@/hooks/useRealtimeRefresh';
 
 type SiteFilter = 'all' | 'active' | 'planned' | 'completed';
 
@@ -59,6 +61,8 @@ export default function CantieriScreen() {
       setError(e instanceof Error ? e.message : t('live.loadError'));
     }
   }, [t]);
+
+  useRealtimeRefresh('admin-job-sites', ['job_sites', 'job_assignments'], load);
 
   useFocusEffect(useCallback(() => {
     void load();
@@ -156,7 +160,7 @@ export default function CantieriScreen() {
           }
         />
 
-        <View style={styles.filterRow}>
+        <Card style={{padding:6}}><View style={styles.filterRow}>
           {filters.map((item) => {
             const selected = filter === item.key;
 
@@ -206,7 +210,7 @@ export default function CantieriScreen() {
               </Pressable>
             );
           })}
-        </View>
+        </View></Card>
 
         {error ? (
           <Card>
@@ -215,7 +219,7 @@ export default function CantieriScreen() {
         ) : null}
 
         {filteredSites.map((site) => (
-          <Pressable
+          <HoverableRow
             key={site.id}
             accessibilityRole="button"
             accessibilityLabel={`${site.name}, ${site.city}`}
@@ -227,7 +231,7 @@ export default function CantieriScreen() {
             }
             style={({ pressed }) => pressed && styles.pressed}
           >
-            <Card style={styles.siteCard}>
+            <Card style={[styles.siteCard, isCompact && {flexWrap:"wrap"}]}>
               <View style={styles.siteIcon}>
                 <MaterialCommunityIcons
                   name={
@@ -248,7 +252,7 @@ export default function CantieriScreen() {
                 />
               </View>
 
-              <View style={styles.flex}>
+              <View style={[styles.flex, isCompact && {flexBasis:"65%"}]}>
                 <Text style={styles.name}>{site.name}</Text>
                 <Text style={styles.client}>
                   {site.clientName} · {site.city}
@@ -256,7 +260,7 @@ export default function CantieriScreen() {
                 <Text style={styles.address}>{site.address}</Text>
               </View>
 
-              <View style={styles.right}>
+              <View style={[styles.right, isCompact && {width:"100%",flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingTop:4}]}>
                 <Pill
                   label={
                     site.status === 'active'
@@ -281,7 +285,7 @@ export default function CantieriScreen() {
                 />
               </View>
             </Card>
-          </Pressable>
+          </HoverableRow>
         ))}
 
         {filteredSites.length === 0 && !error ? (

@@ -7,6 +7,7 @@ import { AppText as Text } from "@/components/AppText";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   Card,
+  DangerButton,
   Field,
   Pill,
   PrimaryButton,
@@ -408,22 +409,7 @@ export default function ReportDetailScreen() {
           </View>
         ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          disabled={busy}
-          onPress={requestDelete}
-          style={({ pressed }) => [
-            styles.deleteButton,
-            pressed && styles.deleteButtonPressed,
-            busy && styles.deleteButtonDisabled,
-          ]}
-        >
-          <View style={styles.deleteMiniIcon}>
-            <View style={styles.deleteMiniLid} />
-            <View style={styles.deleteMiniBin} />
-          </View>
-          <Text style={styles.deleteButtonText}>{labels.delete}</Text>
-        </Pressable>
+        <DangerButton subtle label={labels.delete} disabled={busy} onPress={requestDelete}/>
       </ScrollView>
     </Screen>
   );

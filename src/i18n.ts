@@ -174,6 +174,15 @@ export const translations = {
       movement3: "−2 LED lights · Sara Conti",
       help: "In production, stock will be calculated from movements and cannot be changed directly by technicians.",
     },
+    employmentLevels: {
+      title: "Employment level",
+      apprendista: "Apprentice",
+      operaio_1: "Worker · Level 1",
+      operaio_2: "Worker · Level 2",
+      operaio_3: "Worker · Level 3",
+      caposquadra: "Team leader",
+      worker: "Worker",
+    },
     workers: {
       title: "Workers",
       jobSite: "Job Site",
@@ -392,6 +401,15 @@ export const translations = {
       movement3: "−2 fari LED · Sara Conti",
       help: "In produzione lo stock sarà calcolato dai movimenti e non modificato direttamente dai tecnici.",
     },
+    employmentLevels: {
+      title: "Qualifica professionale",
+      apprendista: "Apprendista",
+      operaio_1: "Operaio · 1° livello",
+      operaio_2: "Operaio · 2° livello",
+      operaio_3: "Operaio · 3° livello",
+      caposquadra: "Caposquadra",
+      worker: "Operaio",
+    },
     workers: {
       title: "Operai",
       jobSite: "Cantiere",
@@ -441,3 +459,15 @@ export const translations = {
 } as const;
 
 export type TranslationKey = string;
+
+/** Localize display labels without changing any database employment-level codes. */
+export function employmentLevelLabel(value: string, language: Language): string {
+  const normalized = value.trim().toLowerCase().replace(/\s*[·_]\s*/g, "_");
+  const levels: Readonly<Record<string, string>> = translations[language].employmentLevels;
+  if (Object.prototype.hasOwnProperty.call(levels, normalized) && normalized !== "title") return levels[normalized];
+  if (normalized === "operaio") return levels.worker;
+  if (["elettricista", "electrician"].includes(normalized)) return translations[language].workers.electrician;
+  if (["installatore", "installer"].includes(normalized)) return translations[language].workers.installer;
+  if (normalized === "supervisor") return translations[language].common.supervisor;
+  return value;
+}

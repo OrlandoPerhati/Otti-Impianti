@@ -3,7 +3,6 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/context/AuthContext';
 import { WebSidebar } from '@/components/WebSidebar';
 import { glassStyle, useTheme, makeThemedStyles, ThemeColors } from '@/theme';
-import { WorkspaceBackdrop } from '@/components/WorkspaceBackdrop';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 
@@ -42,6 +41,8 @@ export default function AdminLayout() {
       <Stack.Screen name="inventory/new" />
       <Stack.Screen name="inventory/[id]" />
       <Stack.Screen name="activity" />
+      <Stack.Screen name="accounts" />
+      <Stack.Screen name="edit-account" />
     </Stack>
   );
 
@@ -51,7 +52,7 @@ export default function AdminLayout() {
 
   return (
     <View style={styles.webShell}>
-      <WorkspaceBackdrop />
+      
       <View style={[styles.frame, glassStyle]}>
       <WebSidebar role="admin" />
       <View style={styles.webContent}>
@@ -66,7 +67,7 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
   webShell: {
     flex: 1,
     padding: 18,
-    backgroundColor: colors.bg
+    backgroundColor: "transparent"
   },
   frame: {
     flex: 1,

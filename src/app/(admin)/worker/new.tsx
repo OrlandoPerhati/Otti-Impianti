@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/hooks/useUpdateBlocker";
 import { AppDialog } from "@/components/AppDialog";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import { LevelChoices } from "@/components/EmploymentLevel";
@@ -24,6 +25,7 @@ export default function NewWorkerScreen() {
   const [sites, setSites] = useState<JobSite[]>([]);
   const [jobSiteId, setJobSiteId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  useUpdateBlocker(saving || !!(fullName || email || phone || temporaryPassword || jobSiteId) || employmentLevel !== "operaio_1");
   const requestInFlight = useRef(false);
   const [createdWorker, setCreatedWorker] = useState<{
     id: string;

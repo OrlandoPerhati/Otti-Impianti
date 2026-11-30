@@ -1,3 +1,4 @@
+import { GlassLayer } from "@/components/Glass";
 import { Tabs } from "expo-router";
 import { Platform } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -14,7 +15,7 @@ export default function AdminTabsLayout() {
   const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { isDesktopWeb, isCompact } = useResponsiveLayout();
-  const bottomPadding = Platform.OS === "web" ? 10 : Math.max(insets.bottom, 8);
+  const bottomPadding = Math.max(insets.bottom, 10);
 
   return (
     <Tabs
@@ -23,9 +24,10 @@ export default function AdminTabsLayout() {
         tabBarLabelPosition: "below-icon",
         sceneStyle: { backgroundColor: "transparent" },
         animation: reduced ? "none" : "fade",
-        tabBarActiveTintColor: colors.blue,
-        tabBarInactiveTintColor: colors.muted,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.mutedOnBackdrop,
         tabBarHideOnKeyboard: true,
+        tabBarBackground: () => <GlassLayer dark intensity={28} radius={0}/>,
         tabBarStyle: isDesktopWeb
           ? { display: "none" }
           : {
@@ -33,8 +35,8 @@ export default function AdminTabsLayout() {
               paddingTop: 7,
               paddingBottom: bottomPadding,
               borderTopWidth: 1,
-              borderTopColor: colors.border,
-              backgroundColor: colors.card,
+              borderTopColor: "rgba(255,255,255,0.18)",
+              backgroundColor: colors.navigationGlass,
               ...glassStyle,
             },
         tabBarItemStyle: {

@@ -5,7 +5,7 @@ export type AdminWorkerSummary = {
   id: string;
   fullName: string;
   phone: string;
-  role: "worker" | "supervisor";
+  role: UserRole;
   active: boolean;
   deletionRequestedAt: string | null;
   deletedAt: string | null;
@@ -121,7 +121,7 @@ export async function fetchAdminWorkerSummary(
     id: profileRes.data.id,
     fullName: profileRes.data.full_name,
     phone: profileRes.data.phone || "—",
-    role: profileRes.data.role === "supervisor" ? "supervisor" : "worker",
+    role: profileRes.data.role as UserRole,
     active: Boolean(profileRes.data.active),
     deletionRequestedAt: profileRes.data.account_deletion_requested_at,
     deletedAt: profileRes.data.account_deleted_at,

@@ -53,11 +53,11 @@ export function WebSidebar({ role }: {role: "admin" | "worker"}) {
         {!collapsed && <Text numberOfLines={1} style={styles.brand}>Otti Impianti</Text>}
       </Pressable>
       {!collapsed && <Pressable accessibilityRole="button" accessibilityLabel={language === "it" ? "Riduci menu" : "Collapse menu"} onPress={() => setCollapsed(true)} style={styles.toggle}>
-        <MaterialCommunityIcons name="chevron-left" size={20} color={colors.muted} />
+        <MaterialCommunityIcons name="chevron-left" size={20} color={colors.mutedOnBackdrop} />
       </Pressable>}
     </View>
     {collapsed && <Pressable accessibilityRole="button" accessibilityLabel={language === "it" ? "Espandi menu" : "Expand menu"} onPress={() => setCollapsed(false)} style={[styles.toggle, {alignSelf: "center", marginBottom: 16}]}>
-      <MaterialCommunityIcons name="menu" size={20} color={colors.muted} />
+      <MaterialCommunityIcons name="menu" size={20} color={colors.mutedOnBackdrop} />
     </Pressable>}
     <View style={styles.navigation}>
       {activeIndex >= 0 && <Animated.View pointerEvents="none" style={[styles.highlight, {transform: [{translateY: selection}]}]} />}
@@ -65,7 +65,7 @@ export function WebSidebar({ role }: {role: "admin" | "worker"}) {
         accessibilityState={{selected: activeIndex === index}}
         onPress={() => router.navigate(item.href as never)}
         style={({hovered, pressed}: {hovered?: boolean; pressed: boolean}) => [styles.item, glassHoverStyle, hovered && styles.hover, pressed && styles.pressed, collapsed && {justifyContent: "center", paddingHorizontal: 0}]}>
-        <MaterialCommunityIcons name={item.icon} size={21} color={activeIndex === index ? colors.primaryText : colors.muted} />
+        <MaterialCommunityIcons name={item.icon} size={21} color={activeIndex === index ? colors.accent : colors.mutedOnBackdrop} />
         {!collapsed && <Text numberOfLines={1} style={[styles.label, activeIndex === index && styles.selectedLabel]}>{item.label}</Text>}
       </Pressable>)}
     </View>
@@ -84,19 +84,19 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
   brandRow: {height: 48, flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 38},
   collapsedBrand: {marginBottom: 10, justifyContent: "center"},
   brandLink: {flex: 1, flexDirection: "row", alignItems: "center", gap: 10, minWidth: 0},
-  brand: {color: colors.text, fontSize: 15, fontWeight: "700", letterSpacing: -0.4},
-  toggle: {width: 28, height: 32, justifyContent: "center", alignItems: "center", borderRadius: 9, backgroundColor: colors.hover},
+  brand: {color: colors.onBackdrop, fontSize: 15, fontWeight: "700", letterSpacing: -0.4},
+  toggle: {width: 28, height: 32, justifyContent: "center", alignItems: "center", borderRadius: 9, backgroundColor: colors.navigationHover},
   navigation: {position: "relative", gap: 8},
-  highlight: {position: "absolute", top: 0, left: 0, right: 0, height: 48, borderRadius: 13, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primary},
+  highlight: {position: "absolute", top: 0, left: 0, right: 0, height: 48, borderRadius: 13, borderWidth: 1, borderColor: "rgba(53,194,255,0.35)", backgroundColor: colors.navigationSelected},
   item: {height: 48, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 13},
-  hover: {backgroundColor: colors.hover},
-  label: {fontSize: 13, fontWeight: "500", color: colors.muted, flex: 1},
-  selectedLabel: {color: colors.primaryText, fontWeight: "700"},
+  hover: {backgroundColor: colors.navigationHover},
+  label: {fontSize: 13, fontWeight: "500", color: colors.mutedOnBackdrop, flex: 1},
+  selectedLabel: {color: colors.linkOnBackdrop, fontWeight: "700"},
   space: {flex: 1, minHeight: 25},
-  footer: {minHeight:64, borderRadius:14, paddingHorizontal:6, flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderColor: colors.borderSubtle, paddingTop: 20},
+  footer: {minHeight:64, borderRadius:14, paddingHorizontal:6, flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderColor: "rgba(255,255,255,0.16)", paddingTop: 20},
   avatar: {width: 34, height: 34, borderRadius: 12, backgroundColor: colors.cream, alignItems: "center", justifyContent: "center"},
   initial: {color: colors.onCream, fontWeight: "800"},
-  user: {color: colors.text, fontSize: 12, fontWeight: "700"},
-  role: {color: colors.muted, fontSize: 10, marginTop: 3},
+  user: {color: colors.onBackdrop, fontSize: 12, fontWeight: "700"},
+  role: {color: colors.mutedOnBackdrop, fontSize: 10, marginTop: 3},
   pressed: {opacity: 0.72},
 }));

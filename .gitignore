@@ -2,6 +2,10 @@ node_modules/
 .expo/
 dist/
 web-build/
+release-web/
+release-native/
+export-check/
+eas-update-metadata.json
 .env
 .env.*
 !.env.example
@@ -11,3 +15,7 @@ web-build/
 *.p12
 *.mobileprovision
 credentials.json
+
+# Local source archives and Supabase CLI temp files
+*.zip
+supabase/.temp/

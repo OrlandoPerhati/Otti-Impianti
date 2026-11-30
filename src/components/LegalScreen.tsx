@@ -5,7 +5,6 @@ import { router } from "expo-router";
 import { AppText as Text } from "./AppText";
 import { AppScrollView } from "./AppScrollView";
 import { Card, PrimaryButton } from "./ui";
-import { WorkspaceBackdrop } from "./WorkspaceBackdrop";
 import { BrandLogo } from "./BrandLogo";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useTheme } from "@/theme";
@@ -25,11 +24,11 @@ export function LegalScreen({page}: {page: LegalPage}) {
     try {await Linking.openURL(`mailto:${legal.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);}
     catch {setError(it?`Impossibile aprire l’email. Scrivi direttamente a ${legal.email}.`:`Could not open email. Contact ${legal.email} directly.`);}
   }
-  return <SafeAreaView style={{flex:1,backgroundColor:colors.bg}}>
-    <WorkspaceBackdrop soft/>
+  return <SafeAreaView style={{flex:1,backgroundColor:"transparent"}}>
+    
     <AppScrollView contentContainerStyle={{padding:20,gap:18,width:"100%",maxWidth:900,alignSelf:"center",paddingBottom:40}}>
-      <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}}><BrandLogo size={42}/><View style={{flex:1,minWidth:0}}><Text style={{fontWeight:"800",fontSize:18}}>Otti Impianti</Text></View></View>
-      <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:12}}><Pressable accessibilityRole="button" onPress={back} style={{minHeight:48,justifyContent:"center",paddingRight:16}}><Text style={{color:colors.blue,fontWeight:"700"}}>‹ {it?"Indietro":"Back"}</Text></Pressable><LanguageSwitcher compact/></View>
+      <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}}><BrandLogo size={42}/><View style={{flex:1,minWidth:0}}><Text style={{fontWeight:"800",fontSize:18,color:colors.onBackdrop}}>Otti Impianti</Text></View></View>
+      <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:12}}><Pressable accessibilityRole="button" onPress={back} style={{minHeight:48,justifyContent:"center",paddingRight:16}}><Text style={{color:colors.linkOnBackdrop,fontWeight:"700"}}>‹ {it?"Indietro":"Back"}</Text></Pressable><LanguageSwitcher compact/></View>
       <Card style={{gap:18,padding:22}}>
         <Text accessibilityRole="header" style={{fontSize:28,fontWeight:"800"}}>{titles[page]}</Text>
         <Text style={{color:colors.muted,fontSize:12}}>{it?"Aggiornamento":"Updated"}: {legal.updated}</Text>

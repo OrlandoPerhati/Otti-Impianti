@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/hooks/useUpdateBlocker";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from "react-native";
@@ -71,6 +72,7 @@ export default function NewJobSiteScreen() {
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState<ManagedJobStatus>('planned');
   const [saving, setSaving] = useState(false);
+  useUpdateBlocker(saving || !!(name || clientName || address || city || startDate || notes) || status !== 'planned');
 
   async function save() {
     if (

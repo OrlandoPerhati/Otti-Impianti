@@ -1,28 +1,42 @@
 import React, { useState } from "react";
 import { Platform, Pressable, PressableProps, StyleSheet, View } from "react-native";
-import { useTheme, glassHoverStyle } from "@/theme";
+import { useTheme, glassStyle, glassHoverStyle } from "@/theme";
+import { TextTone, useTextTone } from "./AppText";
+import { GlassSheen } from "./Glass";
+import Animated from "react-native-reanimated";
+import { useGlassPress } from "@/hooks/useGlassPress";
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-type Props = PressableProps & { compact?: boolean };
+type Props = PressableProps & { compact?: boolean; surface?: boolean; danger?: boolean };
 /** Hover, keyboard focus and touch feedback share an unmistakable row boundary. */
-export function HoverableRow({style, compact = false, onFocus, onBlur, onHoverIn, onHoverOut, children, ...props}: Props) {
+export function HoverableRow({style, compact = false, surface = false, danger = false, onFocus, onBlur, onHoverIn, onHoverOut, children, ...props}: Props) {
   const {colors} = useTheme();
+  const parentTone = useTextTone();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  return <Pressable {...props}
+  const [pressed,setPressed] = useState(false);
+  const springStyle = useGlassPress({pressed,hovered});
+  const state = {pressed,hovered};
+  const resolvedStyle = typeof style === "function" ? style(state) : style;
+  const filled = StyleSheet.flatten(resolvedStyle)?.backgroundColor === colors.primary;
+  return <AnimatedPressable {...props}
+    aria-selected={props.accessibilityState?.selected}
+    onPressIn={e => {setPressed(true);props.onPressIn?.(e);}}
+    onPressOut={e => {setPressed(false);props.onPressOut?.(e);}}
     onFocus={e => {setFocused(true); onFocus?.(e);}}
     onBlur={e => {setFocused(false); onBlur?.(e);}}
     onHoverIn={e => {setHovered(true); onHoverIn?.(e);}}
     onHoverOut={e => {setHovered(false); onHoverOut?.(e);}}
-    style={state => [
+    style={[
       {minHeight:48, maxWidth:"100%", minWidth:0, borderWidth:2, borderColor:"transparent", borderRadius:compact?12:23, overflow:"hidden", justifyContent:"center"},
-      glassHoverStyle, typeof style === "function" ? style(state) : style,
-      (hovered || focused || state.pressed) && {backgroundColor:colors.hover, borderColor:focused?colors.focus:colors.hoverBorder},
+      surface && glassStyle, glassHoverStyle, resolvedStyle,
+      (hovered || focused || state.pressed) && {backgroundColor:danger ? colors.redSoft : filled ? colors.primaryHover : colors.hover, borderColor:danger ? colors.danger : filled ? colors.accent : focused?colors.focus:colors.hoverBorder},
       state.pressed && {opacity:0.88},
       Platform.OS === "web" && {cursor:"pointer"},
+      springStyle,
     ]}>
-    {state => <>
-      {typeof children === "function" ? children(state) : children}
-      {(hovered || focused || state.pressed) && <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,bottom:0,borderWidth:2,borderColor:focused?colors.focus:colors.hoverBorder,borderRadius:compact?10:21,backgroundColor:"transparent"}} />}
-    </>}
-  </Pressable>;
+      <TextTone tone={surface || hovered || focused || state.pressed ? "surface" : parentTone}>{typeof children === "function" ? children(state) : children}</TextTone>
+      <GlassSheen active={hovered || focused || state.pressed}/>
+      {(hovered || focused || state.pressed) && <View pointerEvents="none" style={{position:"absolute",top:0,left:0,right:0,bottom:0,borderWidth:2,borderColor:danger?colors.danger:focused?colors.focus:colors.hoverBorder,borderRadius:compact?10:21,backgroundColor:"transparent"}} />}
+  </AnimatedPressable>;
 }

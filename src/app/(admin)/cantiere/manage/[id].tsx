@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/hooks/useUpdateBlocker";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, RefreshControl, StyleSheet, View } from "react-native";
@@ -28,6 +29,8 @@ function isDate(value: string) {
 }
 
 export default function ManageJobSiteScreen() {
+  // Keep this editor protected if it remains mounted underneath another page.
+  useUpdateBlocker(true);
   const { colors } = useTheme();
   const styles = useStyles();
 

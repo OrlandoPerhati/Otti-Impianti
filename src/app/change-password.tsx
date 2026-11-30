@@ -4,8 +4,7 @@ import { KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 import { AppText as Text } from "@/components/AppText";
 import { router } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Card, Field, PrimaryButton } from '@/components/ui';
-import { WorkspaceBackdrop } from '@/components/WorkspaceBackdrop';
+import { Card, DangerButton, Field, PrimaryButton } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { supabase } from '@/lib/supabase';
@@ -86,7 +85,6 @@ export default function ChangePasswordScreen() {
 
   return (
     <SafeAreaView style={styles.flex}>
-    <WorkspaceBackdrop soft />
     <KeyboardAvoidingView
       style={styles.flex}
       behavior={Platform.OS === 'web' ? undefined : 'padding'}
@@ -100,7 +98,7 @@ export default function ChangePasswordScreen() {
         <Field label={labels.password} value={password} onChangeText={setPassword} secureTextEntry />
         <Field label={labels.confirm} value={confirm} onChangeText={setConfirm} secureTextEntry />
         <PrimaryButton label={labels.save} onPress={save} disabled={saving} />
-        <Text style={styles.logout} onPress={logout}>{labels.logout}</Text>
+        <DangerButton subtle icon="logout" label={labels.logout} onPress={logout}/>
         </Card>
       </ScrollView>
     </KeyboardAvoidingView>

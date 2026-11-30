@@ -2,12 +2,14 @@
   "cli": { "appVersionSource": "remote" },
   "build": {
     "preview": {
+      "channel": "stable",
       "distribution": "internal",
       "environment": "preview",
       "env": { "EXPO_PUBLIC_DEMO_MODE": "false" },
       "android": { "buildType": "apk" }
     },
     "production": {
+      "channel": "stable",
       "distribution": "store",
       "environment": "production",
       "autoIncrement": true,

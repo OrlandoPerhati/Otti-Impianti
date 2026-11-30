@@ -6,12 +6,13 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
 import { Card } from "./ui";
+import { employmentLevelLabel } from "@/i18n";
 export const employmentLevels = {
-  apprendista: "Apprendista",
-  operaio_1: "Operaio · 1° livello",
-  operaio_2: "Operaio · 2° livello",
-  operaio_3: "Operaio · 3° livello",
-  caposquadra: "Caposquadra",
+  apprendista: "employmentLevels.apprendista",
+  operaio_1: "employmentLevels.operaio_1",
+  operaio_2: "employmentLevels.operaio_2",
+  operaio_3: "employmentLevels.operaio_3",
+  caposquadra: "employmentLevels.caposquadra",
 };
 export function LevelChoices({
   value,
@@ -21,10 +22,11 @@ export function LevelChoices({
   onChange: (v: string) => void;
 }) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
 
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-      {Object.entries(employmentLevels).map(([k, label]) => (
+      {Object.entries(employmentLevels).map(([k, labelKey]) => (
         <Pressable
           key={k}
           accessibilityRole="button"
@@ -40,7 +42,7 @@ export function LevelChoices({
           }}
         >
           <Text style={{ color: value === k ? colors.primaryText : colors.blue }}>
-            {label}
+            {t(labelKey)}
           </Text>
         </Pressable>
       ))}
@@ -51,7 +53,7 @@ export function EmploymentLevel({ workerId }: { workerId: string }) {
   const { colors } = useTheme();
 
   const { user } = useAuth();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
@@ -79,14 +81,14 @@ export function EmploymentLevel({ workerId }: { workerId: string }) {
   return (
     <Card style={{ gap: 10 }}>
       <Text style={{ fontWeight: "800" }}>
-        {language === "it" ? "Qualifica professionale" : "Employment level"}
+        {t("employmentLevels.title")}
       </Text>
       {error ? <Text style={{ color: colors.red }}>{error}</Text> : null}
       {user?.role === "admin" ? (
         <LevelChoices value={value} onChange={change} />
       ) : (
         <Text>
-          {employmentLevels[value as keyof typeof employmentLevels] || value}
+          {employmentLevelLabel(value, language)}
         </Text>
       )}
     </Card>

@@ -19,6 +19,7 @@ import { kindLabel } from "@/lib/workEntries";
 import { formatDate } from "@/lib/date";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { SwipeDeleteRow } from "@/components/SwipeDeleteRow";
+import { GlassLayer } from "@/components/Glass";
 
 function statusTone(status: ReportListItem["status"]) {
   if (status === "approved") return "green" as const;
@@ -235,12 +236,12 @@ export default function AdminReportsScreen() {
             <Text>{formatDate(r.workDate)} · {r.workerName} · {r.siteName} ›</Text>
           </HoverableRow>)}
         </Card>}
-        <View style={styles.tabs}>
+        <Card style={{padding:5}}><View style={styles.tabs}>
           {(["sites", "calls", "leave"] as const).map((key, index) =>
-            <HoverableRow accessibilityRole="tab" accessibilityState={{selected: tab === key}} key={key} onPress={() => setTab(key)} style={[styles.tab, tab === key && {backgroundColor: colors.blueSoft}]}>
-              <Text style={tab === key ? styles.link : styles.meta}>{(it ? ["Cantieri","Interventi","Assenze"] : ["Job sites","Service calls","Leave"])[index]}</Text>
+            <HoverableRow accessibilityRole="tab" accessibilityState={{selected: tab === key}} key={key} onPress={() => setTab(key)} style={[styles.tab, tab === key && {backgroundColor: colors.primary}]}>
+              <Text style={[styles.tabText, tab === key && {color:colors.primaryText}]}>{(it ? ["Cantieri","Interventi","Assenze"] : ["Job sites","Service calls","Leave"])[index]}</Text>
             </HoverableRow>)}
-        </View>
+        </View></Card>
         <SoftEnter key={tab} fill={false}>
         <View style={{gap: 12}}>
         {tab !== "sites" && filtered.map(r => <SwipeDeleteRow key={r.id} onDelete={() => requestDelete(r)}>
@@ -275,6 +276,7 @@ export default function AdminReportsScreen() {
           return (
             <View key={site.id} style={styles.siteGroup}>
               <HoverableRow
+                surface
                 accessibilityRole="button"
                 accessibilityLabel={`${site.name}, ${
                   expanded ? labels.collapse : labels.expand
@@ -285,6 +287,7 @@ export default function AdminReportsScreen() {
                   pressed && styles.pressed,
                 ]}
               >
+                <GlassLayer radius={16}/>
                 <View
                   style={[
                     styles.arrowCircle,
@@ -373,11 +376,11 @@ export default function AdminReportsScreen() {
                       </SwipeDeleteRow>
                     ))
                   ) : (
-                    <View style={styles.noReportsBox}>
+                    <Card style={styles.noReportsBox}>
                       <Text style={styles.noReportsText}>
                         {labels.noReports}
                       </Text>
-                    </View>
+                    </Card>
                   )}
                 </View>
               ) : null}
@@ -393,6 +396,7 @@ export default function AdminReportsScreen() {
 
 const useStyles = makeThemedStyles((colors) => StyleSheet.create({
   tabs: { flexDirection: "row", gap: 4 },
+  tabText: {fontSize:12,fontWeight:"800",color:colors.muted,textAlign:"center",flexShrink:1},
   tab: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 10, paddingHorizontal: 4, alignItems: "center", justifyContent: "center", borderRadius: 10 },
   action: { minHeight: 48, justifyContent: "center" },
   link: { color: colors.blue, fontWeight: "800", flexShrink: 1 },

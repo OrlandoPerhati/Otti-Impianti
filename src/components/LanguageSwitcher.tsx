@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from "react-native";
-import { AppText as Text } from "@/components/AppText";
+import { AppText as Text, TextTone } from "@/components/AppText";
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme, makeThemedStyles, ThemeColors } from '@/theme';
 
@@ -12,7 +12,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   return (
     <View style={[styles.wrap, compact && styles.compactWrap]}>
       {!compact ? <Text style={styles.label}>{t('common.language')}</Text> : null}
-      <View style={styles.options}>
+      <TextTone tone="surface"><View style={styles.options}>
         <Pressable
           accessibilityRole="button"
           onPress={() => setLanguage('en')}
@@ -31,7 +31,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
             🇮🇹 {compact ? 'IT' : t('common.italian')}
           </Text>
         </Pressable>
-      </View>
+      </View></TextTone>
     </View>
   );
 }

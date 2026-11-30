@@ -10,7 +10,7 @@ import { PasswordResetDialog } from "./PasswordResetDialog";
 import { SignInMethods } from "./SignInMethods";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ReminderSettings } from "./ReminderSettings";
-import { Card, Header, Pill, PrimaryButton, Screen, SecondaryButton } from "./ui";
+import { Card, DangerButton, Header, Pill, Screen, SecondaryButton } from "./ui";
 import { HoverableRow } from "./HoverableRow";
 import { useTheme } from "@/theme";
 import { useLanguage } from "@/context/LanguageContext";
@@ -55,11 +55,12 @@ function PasswordOptions() {
 
 export function AccountScreen() {
   const {colors} = useTheme(); const {language,t} = useLanguage(); const it = language === "it";
-  const {user,signOut} = useAuth(); const params = useLocalSearchParams<{section?: string}>();
+  const {user,signOut,refreshProfile} = useAuth(); const params = useLocalSearchParams<{section?: string}>();
   const [section,setSection] = useState<Section>(params.section === "methods" ? "methods" : "overview");
   const [logoutScope,setLogoutScope] = useState<"local" | "global" | null>(null);
   const [busy,setBusy] = useState(false), [error,setError] = useState("");
   const [lastSignIn,setLastSignIn] = useState("");
+  const [refreshing,setRefreshing] = useState(false);
   const body = {color:colors.muted,lineHeight:21};
   const heading = {fontSize:20,fontWeight:"800" as const};
   const role = t(`common.${user?.role === "worker" ? "worker" : user?.role === "supervisor" ? "supervisor" : "admin"}`);
@@ -88,11 +89,16 @@ export function AccountScreen() {
     catch {setError(it?"Impossibile uscire. Controlla la connessione e riprova.":"Could not sign out. Check your connection and try again.");}
     finally {setBusy(false);}
   }
-  return <Screen>
+  async function refreshDetails() {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {await refreshProfile();} catch {} finally {setRefreshing(false);}
+  }
+  return <Screen onRefresh={refreshDetails} refreshing={refreshing}>
     <AppScrollView key={section} contentContainerStyle={{gap:14,paddingBottom:30,width:"100%",maxWidth:760,alignSelf:"center"}}>
       {section !== "overview"&&<Pressable accessibilityRole="button" accessibilityLabel={it?`Torna a ${titles[parent]}`:`Back to ${titles[parent]}`} onPress={()=>setSection(parent)}
         style={{minHeight:48,flexDirection:"row",alignItems:"center",gap:5,alignSelf:"flex-start",maxWidth:"100%",paddingRight:12}}>
-        <MaterialCommunityIcons name="chevron-left" size={23} color={colors.blue}/><Text style={{color:colors.blue,fontWeight:"700",flexShrink:1}}>{titles[parent]}</Text>
+        <MaterialCommunityIcons name="chevron-left" size={23} color={colors.linkOnBackdrop}/><Text style={{color:colors.blue,fontWeight:"700",flexShrink:1}}>{titles[parent]}</Text>
       </Pressable>}
       <Header title={titles[section]}/>
       {section === "overview"&&<>
@@ -112,12 +118,13 @@ export function AccountScreen() {
           <AccountRow label={titles.security} icon="shield-lock-outline" onPress={()=>setSection("security")}/>
           <AccountRow label={titles.settings} icon="tune-variant" onPress={()=>setSection("settings")}/>
           <AccountRow label={titles.privacy} icon="help-circle-outline" onPress={()=>setSection("privacy")}/>
+          {user?.role === "admin" && <AccountRow label={it?"Account aziendali":"Company accounts"} icon="account-group-outline" onPress={()=>router.push("/(admin)/accounts")}/>}
         </Card>
-        <SecondaryButton label={it?"Esci":"Log out"} onPress={()=>setLogoutScope("local")}/>
+        <DangerButton subtle icon="logout" label={it?"Esci":"Sign out"} onPress={()=>setLogoutScope("local")}/>
       </>}
       {section === "details"&&<Card style={{padding:20,gap:18}}>
-        {[{label:it?"Nome completo":"Full name",value:user?.fullName},{label:"Email",value:user?.email},{label:it?"Ruolo":"Role",value:role}].map(row=><View key={row.label} style={{gap:5}}><Text style={{color:colors.muted,fontSize:12,fontWeight:"700"}}>{row.label}</Text><Text selectable style={{fontSize:16,fontWeight:"600"}}>{row.value}</Text></View>)}
-        <Text style={body}>{it?"Per aggiornare questi dati, contatta l’amministrazione.":"Contact administration to update these details."}</Text>
+        {[{label:it?"Nome completo":"Full name",value:user?.fullName},{label:it?"Telefono":"Phone",value:user?.phone || "—"},{label:"Email",value:user?.email},{label:it?"Ruolo":"Role",value:role}].map(row=><View key={row.label} style={{gap:5}}><Text style={{color:colors.muted,fontSize:12,fontWeight:"700"}}>{row.label}</Text><Text selectable style={{fontSize:16,fontWeight:"600"}}>{row.value}</Text></View>)}
+        <SecondaryButton label={it?"Modifica dati":"Edit details"} onPress={()=>router.push(user?.role === "worker" ? "/(worker)/edit-account" : "/(admin)/edit-account")}/>
       </Card>}
       {section === "settings"&&<>
         <Card style={{gap:16,padding:20}}><Text style={heading}>{it?"Lingua":"Language"}</Text><LanguageSwitcher/></Card>
@@ -134,8 +141,8 @@ export function AccountScreen() {
         <Text style={{fontWeight:"700"}}>{it?"Dispositivo attuale":"Current device"}</Text>
         <Text style={body}>{Platform.OS === "web" ? (it?"Browser web":"Web browser") : Platform.OS === "ios" ? "iPhone / iPad" : "Android"}</Text>
         {!!lastSignIn&&<Text style={body}>{it?"Ultimo accesso":"Last sign-in"}: {new Date(lastSignIn).toLocaleString(it?"it-IT":"en-GB")}</Text>}
-        <SecondaryButton label={it?"Esci da questo dispositivo":"Sign out on this device"} onPress={()=>setLogoutScope("local")}/>
-        <SecondaryButton label={it?"Esci da tutti i dispositivi":"Sign out on all devices"} onPress={()=>setLogoutScope("global")}/>
+        <DangerButton subtle icon="logout" label={it?"Esci da questo dispositivo":"Sign out on this device"} onPress={()=>setLogoutScope("local")}/>
+        <DangerButton subtle icon="logout-variant" label={it?"Esci da tutti i dispositivi":"Sign out on all devices"} onPress={()=>setLogoutScope("global")}/>
       </Card>}
       {section === "privacy"&&<Card style={{padding:6}}>
         {([{path:"/privacy",label:it?"Informativa privacy":"Privacy policy",icon:"shield-account-outline"},
@@ -149,7 +156,7 @@ export function AccountScreen() {
       <Text style={heading}>{logoutScope === "global" ? (it?"Uscire da tutti i dispositivi?":"Sign out on all devices?") : (it?"Uscire dall’account?":"Sign out of your account?")}</Text>
       <Text style={body}>{logoutScope === "global" ? (it?"Uscirai anche da questo dispositivo. Le altre sessioni potrebbero richiedere un breve periodo per chiudersi.":"You will also be signed out here. Other sessions can take a short time to close.") : (it?"Potrai accedere nuovamente quando vuoi.":"You can sign in again whenever you need.")}</Text>
       {!!error&&<Text accessibilityRole="alert" style={{color:colors.red}}>{error}</Text>}
-      <PrimaryButton label={busy?(it?"Uscita…":"Signing out…"):(it?"Esci":"Sign out")} onPress={logout} disabled={busy}/>
+      <DangerButton icon="logout" label={busy?(it?"Uscita…":"Signing out…"):(it?"Esci":"Sign out")} onPress={logout} disabled={busy}/>
       <SecondaryButton label={it?"Annulla":"Cancel"} onPress={()=>{if(!busy)setLogoutScope(null);}}/>
     </Card></AppDialog>
   </Screen>;

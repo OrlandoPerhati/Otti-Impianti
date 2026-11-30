@@ -4,6 +4,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppScrollView } from "./AppScrollView";
 import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { DetachedGlass } from "./Glass";
+import { TextTone } from "./AppText";
+import { useUpdateBlocker } from "@/hooks/useUpdateBlocker";
 
 /** Dialogs scroll on short screens and remain inside native safe areas. */
 export function AppDialog({ visible, onClose, children }: PropsWithChildren<{
@@ -11,13 +14,14 @@ export function AppDialog({ visible, onClose, children }: PropsWithChildren<{
   onClose: () => void;
 }>) {
   const styles = useStyles();
+  useUpdateBlocker(visible);
 
   const reduced = useReducedMotion();
   return <Modal visible={visible} transparent animationType={reduced ? "none" : "fade"} onRequestClose={onClose}>
     <SafeAreaView style={styles.backdrop}>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "web" ? undefined : "padding"}>
         <AppScrollView style={styles.fill} contentContainerStyle={styles.content}>
-          <View accessibilityViewIsModal style={styles.dialog}>{children}</View>
+          <DetachedGlass><TextTone tone="surface"><View accessibilityViewIsModal style={styles.dialog}>{children}</View></TextTone></DetachedGlass>
         </AppScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

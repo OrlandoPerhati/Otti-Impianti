@@ -6,7 +6,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { AppText as Text } from "@/components/AppText";
 import { AppScrollView } from "@/components/AppScrollView";
 import { Card, Field, PrimaryButton, SecondaryButton } from "@/components/ui";
-import { WorkspaceBackdrop } from "@/components/WorkspaceBackdrop";
 import { BrandLogo } from "@/components/BrandLogo";
 import { PasswordResetDialog } from "@/components/PasswordResetDialog";
 import { useTheme } from "@/theme";
@@ -60,7 +59,7 @@ export default function RecoverPassword() {
     }finally{setBusy(false);}
   }
   async function cancel(){if(busy)return;try{if(recoveringPassword)await signOut("local");router.replace("/login");}catch{setError(it?"Impossibile uscire. Riprova.":"Could not sign out. Try again.");}}
-  return <SafeAreaView style={{flex:1,backgroundColor:colors.bg}}><WorkspaceBackdrop soft/>
+  return <SafeAreaView style={{flex:1,backgroundColor:"transparent"}}>
     <KeyboardAvoidingView behavior={Platform.OS==="web"?undefined:"padding"} style={{flex:1}}><AppScrollView contentContainerStyle={{flexGrow:1,justifyContent:"center",padding:20,width:"100%",maxWidth:560,alignSelf:"center"}}>
       <Card style={{gap:16,padding:22}}><View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><BrandLogo size={44}/></View>
         <Text style={{fontSize:26,fontWeight:"800"}}>{done?(it?"Password aggiornata":"Password updated"):(it?"Reimposta password":"Reset password")}</Text>

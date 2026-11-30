@@ -7,7 +7,7 @@ import { AppText as Text } from "@/components/AppText";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { Card, Pill, Screen } from "@/components/ui";
+import { Card, DangerButton, Pill, Screen, SecondaryButton } from "@/components/ui";
 import { glassHoverStyle, useTheme, makeThemedStyles, ThemeColors } from "@/theme";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -116,7 +116,7 @@ export default function AdminDashboard() {
         <View style={{flex: 1}}>
           <Text style={[styles.title, isCompact && {fontSize: 25}]}>{t("adminDashboard.greeting")}, {user?.fullName.split(" ")[0]}</Text>
         </View>
-        <HoverableRow accessibilityRole="button" onPress={() => router.navigate("/(admin)/monthly-hours")} style={styles.hoursButton}>
+        <HoverableRow surface accessibilityRole="button" onPress={() => router.navigate("/(admin)/monthly-hours")} style={styles.hoursButton}>
           <MaterialCommunityIcons name="clock-outline" size={17} color={colors.navy} />
           <Text style={styles.buttonText}>{it ? "Ore lavorate" : "Monthly hours"}</Text>
         </HoverableRow>
@@ -201,8 +201,8 @@ export default function AdminDashboard() {
         <Text style={styles.subtitle}>{it ? "Il rapportino verrà rimosso dalle viste e i movimenti dei materiali verranno annullati." : "The report will be removed from views and its material movements will be reversed."}</Text>
         {!!deleteError && <Text accessibilityRole="alert" style={{color: colors.red}}>{deleteError}</Text>}
         <View style={styles.dialogActions}>
-          <HoverableRow accessibilityRole="button" disabled={deleting} onPress={() => setPendingDelete(null)}><Text style={styles.link}>{it ? "Annulla" : "Cancel"}</Text></HoverableRow>
-          <HoverableRow accessibilityRole="button" disabled={deleting} onPress={confirmDelete}><Text style={[styles.link, {color: colors.red}]}>{deleting ? "…" : (it ? "Elimina" : "Delete")}</Text></HoverableRow>
+          <SecondaryButton disabled={deleting} onPress={() => setPendingDelete(null)} label={it ? "Annulla" : "Cancel"}/>
+          <DangerButton disabled={deleting} onPress={confirmDelete} label={deleting ? "…" : (it ? "Elimina" : "Delete")}/>
         </View>
       </Card>
     </AppDialog>

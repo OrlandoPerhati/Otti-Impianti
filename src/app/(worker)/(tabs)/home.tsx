@@ -116,7 +116,7 @@ export default function WorkerHome() {
           </Card>
         ) : null}
         {data.site ? (
-          <View style={styles.shiftShell}>
+          <Card style={[styles.shiftShell,{padding:0}]}>
             <View style={styles.shiftTop}>
               <View style={styles.shiftTopRow}>
                 <View>
@@ -179,7 +179,7 @@ export default function WorkerHome() {
                 color={colors.blue}
               />
             </HoverableRow>
-          </View>
+          </Card>
         ) : (
           <Card style={styles.noAssignmentCard}>
             <View style={styles.noAssignmentIcon}>
