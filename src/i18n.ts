@@ -214,6 +214,53 @@ export const translations = {
       adminTitle: "Administrator profile",
       backendRole: "Backend role",
     },
+    activity: {
+      allTab: "All activity",
+      accountsTab: "Deactivated / deleted accounts",
+      loadError: "Could not load activity.",
+      empty: "No activity recorded yet.",
+      by: "By",
+      system: "System",
+      openWorker: "Open worker and history",
+      loadMore: "Load more activity",
+      // One label for every action code the database writes to audit_log
+      // (tests/activity-translations.test.cjs checks none is missing).
+      actions: {
+        worker_created: "Account created",
+        worker_activated: "Account reactivated",
+        worker_deactivated: "Account deactivated",
+        worker_deletion_requested: "Deletion requested",
+        worker_deleted: "Account deleted",
+        worker_role_changed: "Role changed",
+        employment_level_changed: "Employment level changed",
+        worker_assigned: "Assigned to a job site",
+        worker_unassigned: "Removed from a job site",
+        password_changed: "Password changed",
+        account_details_updated: "Account details updated",
+        account_email_changed: "Account email updated",
+        report_submitted: "Report submitted",
+        report_created_and_submitted: "Report created and submitted",
+        report_resubmitted: "Report resubmitted",
+        work_entry_saved: "Report saved",
+        report_edited_by_management: "Report edited by a manager",
+        report_approved: "Report approved",
+        report_rejected: "Changes requested on report",
+        report_deleted: "Report deleted",
+        report_photo_added: "Photo added to report",
+        materials_reviewed: "Materials reviewed",
+        stock_movement_created: "Stock movement recorded",
+        test_entries_removed: "Test reports removed",
+        work_data_cleared: "Work data cleared",
+      },
+      // What an entry is about, shown under entries that do not open a worker.
+      entities: {
+        profile: "Account",
+        daily_report: "Report",
+        job_site: "Job site",
+        stock_movement: "Stock movement",
+        project: "All data",
+      },
+    },
   },
   it: {
     common: {
@@ -429,6 +476,50 @@ export const translations = {
       adminTitle: "Profilo amministratore",
       backendRole: "Ruolo backend",
     },
+    activity: {
+      allTab: "Tutte le attività",
+      accountsTab: "Account disattivati / eliminati",
+      loadError: "Caricamento non riuscito.",
+      empty: "Nessuna attività registrata.",
+      by: "Eseguito da",
+      system: "Sistema",
+      openWorker: "Apri lavoratore e cronologia",
+      loadMore: "Carica altre attività",
+      actions: {
+        worker_created: "Account creato",
+        worker_activated: "Account riattivato",
+        worker_deactivated: "Account disattivato",
+        worker_deletion_requested: "Eliminazione richiesta",
+        worker_deleted: "Account eliminato",
+        worker_role_changed: "Ruolo modificato",
+        employment_level_changed: "Qualifica modificata",
+        worker_assigned: "Assegnato a un cantiere",
+        worker_unassigned: "Rimosso da un cantiere",
+        password_changed: "Password cambiata",
+        account_details_updated: "Dati account aggiornati",
+        account_email_changed: "Email account aggiornata",
+        report_submitted: "Report inviato",
+        report_created_and_submitted: "Report creato e inviato",
+        report_resubmitted: "Report reinviato",
+        work_entry_saved: "Report salvato",
+        report_edited_by_management: "Report modificato da un responsabile",
+        report_approved: "Report approvato",
+        report_rejected: "Modifiche richieste al report",
+        report_deleted: "Report eliminato",
+        report_photo_added: "Foto aggiunta al report",
+        materials_reviewed: "Materiali verificati",
+        stock_movement_created: "Movimento di magazzino registrato",
+        test_entries_removed: "Report di prova rimossi",
+        work_data_cleared: "Dati di lavoro cancellati",
+      },
+      entities: {
+        profile: "Account",
+        daily_report: "Report",
+        job_site: "Cantiere",
+        stock_movement: "Movimento di magazzino",
+        project: "Tutti i dati",
+      },
+    },
   },
 } as const;
 
@@ -444,4 +535,19 @@ export function employmentLevelLabel(value: string, language: Language): string 
   if (["installatore", "installer"].includes(normalized)) return translations[language].workers.installer;
   if (normalized === "supervisor") return translations[language].common.supervisor;
   return value;
+}
+
+function labelFor(labels: Readonly<Record<string, string>>, code: string): string {
+  // A code with no label yet stays readable instead of disappearing.
+  return Object.prototype.hasOwnProperty.call(labels, code) ? labels[code] : code.replaceAll("_", " ");
+}
+
+/** Localize an activity-log action code (for example `report_approved`). */
+export function activityActionLabel(action: string, language: Language): string {
+  return labelFor(translations[language].activity.actions, action);
+}
+
+/** Localize the kind of record an activity-log entry is about (for example `daily_report`). */
+export function activityEntityLabel(entityType: string, language: Language): string {
+  return labelFor(translations[language].activity.entities, entityType);
 }

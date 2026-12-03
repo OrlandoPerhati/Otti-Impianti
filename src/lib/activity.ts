@@ -2,7 +2,8 @@ import { supabase } from "@/lib/supabase";
 
 export type ActivityEntry = {
   id: number;
-  actorName: string;
+  /** null when no signed-in person did it (a database script); the screen then shows a translated label. */
+  actorName: string | null;
   action: string;
   entityType: string;
   entityId: string | null;
@@ -32,7 +33,7 @@ export async function fetchActivityLog(limit = 100, accountsOnly = false, offset
   }
   return (data || []).map((row: any) => ({
     id: row.id,
-    actorName: row.actor?.full_name || "System",
+    actorName: row.actor?.full_name || null,
     action: row.action,
     entityType: row.entity_type,
     entityId: row.entity_id,

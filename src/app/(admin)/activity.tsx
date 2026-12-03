@@ -5,6 +5,7 @@ import { AppText as Text } from "@/components/AppText";
 import { router, useFocusEffect } from "expo-router";
 import { Card, Screen } from "@/components/ui";
 import { useLanguage } from "@/context/LanguageContext";
+import { activityActionLabel, activityEntityLabel } from "@/i18n";
 import { ActivityEntry, fetchActivityLog } from "@/lib/activity";
 import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
 import { formatDateTime } from "@/lib/date";
@@ -13,18 +14,19 @@ const PAGE_SIZE = 50;
 export default function ActivityScreen() {
   const styles = useStyles();
 
-  const { language } = useLanguage();
-  const it = language === "it";
+  // Every text comes from src/i18n.ts, so the language switch changes the whole screen at once.
+  const { language, t } = useLanguage();
   const [accounts, setAccounts] = useState(false);
   const [items, setItems] = useState<ActivityEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [more, setMore] = useState(false);
-  const [error, setError] = useState("");
+  // null: no error. Otherwise the server's own message ("" when it gave none).
+  const [error, setError] = useState<string | null>(null);
   const request = useRef(0);
   const load = useCallback(async (offset = 0) => {
     const token = ++request.current;
     setLoading(true);
-    setError("");
+    setError(null);
     if (!offset) setItems([]);
     try {
       const next = await fetchActivityLog(PAGE_SIZE, accounts, offset);
@@ -32,60 +34,48 @@ export default function ActivityScreen() {
       setItems(previous => offset ? [...previous, ...next] : next);
       setMore(next.length === PAGE_SIZE);
     } catch (e) {
-      if (token === request.current) setError(e instanceof Error ? e.message : (it ? "Caricamento non riuscito." : "Could not load activity."));
+      if (token === request.current) setError(e instanceof Error ? e.message : "");
     } finally {
       if (token === request.current) setLoading(false);
     }
-  }, [accounts, it]);
+  }, [accounts]);
   useFocusEffect(useCallback(() => {
     void load();
     return () => { request.current++; };
   }, [load]));
-  function actionLabel(action: string) {
-    const names: Record<string, string> = {
-      worker_deleted: it ? "Account eliminato" : "Account deleted",
-      worker_deactivated: it ? "Account disattivato" : "Account deactivated",
-      worker_deletion_requested: it ? "Eliminazione richiesta" : "Deletion requested",
-      worker_activated: it ? "Account riattivato" : "Account reactivated",
-      account_details_updated: it ? "Dati account aggiornati" : "Account details updated",
-      account_email_changed: it ? "Email account aggiornata" : "Account email updated",
-    };
-    return names[action] || action.replaceAll("_", " ");
-  }
   return <Screen onRefresh={() => load()} refreshing={loading}>
     <ScrollView contentContainerStyle={styles.content}>
-      <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={styles.link}>‹ {it ? "Profilo" : "Profile"}</Text></Pressable>
-      <Text style={styles.title}>{it ? "Registro attività" : "Activity log"}</Text>
+      <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={styles.link}>‹ {t("common.profile")}</Text></Pressable>
+      <Text style={styles.title}>{t("common.activityLog")}</Text>
       <Card style={{padding:5}}><View style={styles.tabs}>
         {[false, true].map(value => <Pressable key={String(value)} accessibilityRole="tab"
           accessibilityState={{selected: accounts === value}}
           onPress={() => setAccounts(value)} style={[styles.tab, accounts === value && styles.selected]}>
-          <Text style={styles.link}>{value
-            ? (it ? "Account disattivati / eliminati" : "Deactivated / deleted accounts")
-            : (it ? "Tutte le attività" : "All activity")}</Text>
+          <Text style={styles.link}>{value ? t("activity.accountsTab") : t("activity.allTab")}</Text>
         </Pressable>)}
       </View></Card>
-      {!!error && <Card><Text style={styles.error}>{error}</Text>
-        <Pressable accessibilityRole="button" onPress={() => load()}><Text style={styles.link}>{it ? "Riprova" : "Retry"}</Text></Pressable>
+      {error !== null && <Card><Text style={styles.error}>{t("activity.loadError")}</Text>
+        {!!error && <Text style={styles.muted}>{error}</Text>}
+        <Pressable accessibilityRole="button" onPress={() => load()}><Text style={styles.link}>{t("live.retry")}</Text></Pressable>
       </Card>}
-      {loading && <Text style={styles.muted}>{it ? "Caricamento…" : "Loading…"}</Text>}
-      {!items.length && !error && !loading && <Card><Text style={styles.muted}>
-        {it ? "Nessuna attività registrata." : "No activity recorded yet."}
+      {loading && <Text style={styles.muted}>{t("live.loading")}</Text>}
+      {!items.length && error === null && !loading && <Card><Text style={styles.muted}>
+        {t("activity.empty")}
       </Text></Card>}
       {items.map(item => <Card key={item.id}>
-        <View style={styles.head}><Text style={styles.action}>{actionLabel(item.action)}</Text>
+        <View style={styles.head}><Text style={styles.action}>{activityActionLabel(item.action, language)}</Text>
           <Text style={styles.date}>{formatDateTime(item.createdAt)}</Text></View>
         {!!item.subjectName && <Text style={styles.name}>{item.subjectName}</Text>}
         {typeof item.metadata.email === "string" && <Text style={styles.muted}>{item.metadata.email}</Text>}
-        <Text style={styles.actor}>{it ? "Eseguito da" : "By"} {item.actorName}</Text>
+        <Text style={styles.actor}>{t("activity.by")} {item.actorName ?? t("activity.system")}</Text>
         {item.entityType === "profile" && item.entityId
           ? <Pressable accessibilityRole="button" onPress={() => router.push({pathname: "/(admin)/worker/profile/[workerId]", params: {workerId: item.entityId!}})}>
-              <Text style={styles.link}>{it ? "Apri lavoratore e cronologia" : "Open worker and history"} ›</Text>
+              <Text style={styles.link}>{t("activity.openWorker")} ›</Text>
             </Pressable>
-          : <Text style={styles.muted}>{item.entityType}</Text>}
+          : <Text style={styles.muted}>{activityEntityLabel(item.entityType, language)}</Text>}
       </Card>)}
-      {more && !loading && !error && <Pressable accessibilityRole="button" onPress={() => load(items.length)}>
-        <Text style={styles.link}>{it ? "Carica altre attività" : "Load more activity"}</Text>
+      {more && !loading && error === null && <Pressable accessibilityRole="button" onPress={() => load(items.length)}>
+        <Text style={styles.link}>{t("activity.loadMore")}</Text>
       </Pressable>}
     </ScrollView>
   </Screen>;
