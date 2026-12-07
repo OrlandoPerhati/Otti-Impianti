@@ -3,12 +3,19 @@ import { Animated } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-/** Replays on navigation focus and cancels cleanly when moving between screens. */
+/**
+ * Fades a screen in the first time it is shown, and cancels cleanly when moving between screens.
+ * Coming back to a screen that is still open (a tab switch, going back) is instant: switching is
+ * the most repeated action in the app, and the more often something happens, the less it should animate.
+ */
 export function SoftEnter({ children, fill = true }: PropsWithChildren<{ fill?: boolean }>) {
   const progress = useRef(new Animated.Value(1)).current;
+  const shown = useRef(false);
   const reduced = useReducedMotion();
   useFocusEffect(useCallback(() => {
-    if (reduced) {
+    const returning = shown.current;
+    shown.current = true;
+    if (reduced || returning) {
       progress.setValue(1);
       return;
     }

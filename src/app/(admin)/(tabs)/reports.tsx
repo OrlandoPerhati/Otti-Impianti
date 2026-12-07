@@ -1,6 +1,5 @@
 import { HoverableRow } from "@/components/HoverableRow";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
-import { SoftEnter } from "@/components/SoftEnter";
 import React, { useCallback, useMemo, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { Alert } from "@/lib/alert";
@@ -243,8 +242,8 @@ export default function AdminReportsScreen() {
               <Text style={[styles.tabText, tab === key && {color:colors.primaryText}]}>{(it ? ["Cantieri","Interventi","Assenze"] : ["Job sites","Service calls","Leave"])[index]}</Text>
             </HoverableRow>)}
         </View></Card>
-        <SoftEnter key={tab} fill={false}>
-        <View style={{gap: 12}}>
+        {/* No fade here: switching category is a frequent action, so the new list appears at once. */}
+        <View key={tab} style={{gap: 12}}>
         {tab !== "sites" && filtered.map(r => <SwipeDeleteRow key={r.id} onDelete={() => requestDelete(r)}>
           <HoverableRow accessibilityRole="button" onPress={() => openReport(r.id)}>
             <Card style={styles.reportCard}>
@@ -389,7 +388,6 @@ export default function AdminReportsScreen() {
           );
         })}
         </View>
-        </SoftEnter>
       </ScrollView>
     </Screen>
   );
