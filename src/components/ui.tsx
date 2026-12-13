@@ -442,7 +442,9 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
 
   pill: {
     alignSelf: "flex-start",
-    flexShrink: 1,
+    // Never squeezed by the text beside it: a one-word label such as "APPROVATO" would
+    // break mid-word on narrow phones. Rows that can run out of room wrap instead.
+    flexShrink: 0,
     maxWidth: "100%",
     paddingHorizontal: 10,
     paddingVertical: 6,

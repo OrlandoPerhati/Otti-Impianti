@@ -50,7 +50,9 @@ Those remain separate work. Data refresh does not silently submit a draft.
    - `EXPO_PUBLIC_DEMO_MODE`: `false`
    - `EXPO_PUBLIC_APP_URL`: your permanent **production** HTTPS origin, without a
      page path. Use the production URL shown in Expo Hosting, not an individual
-     preview/deployment URL. Keep the existing production subdomain.
+     preview/deployment URL. Keep the existing production subdomain. If this
+     address ever changes, also update `og:url` and `og:image` in
+     `public/index.html`, which set the link preview shown in WhatsApp and email.
 
    Existing explicit privacy/support/account-request URLs are still supported;
    otherwise the app uses its built-in pages on `EXPO_PUBLIC_APP_URL`.

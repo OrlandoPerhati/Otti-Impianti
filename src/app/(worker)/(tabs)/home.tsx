@@ -492,7 +492,10 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
 
   recentHead: {
     flexDirection: "row",
-    gap: 8,
+    // On a narrow phone the status badge moves under the date instead of being squeezed.
+    flexWrap: "wrap",
+    columnGap: 8,
+    rowGap: 4,
     alignItems: "center",
   },
 
