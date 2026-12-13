@@ -6,20 +6,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <title>%WEB_TITLE%</title>
     <!--
-      What WhatsApp, Telegram, email apps and search engines read about the site.
+      What WhatsApp, Telegram and email apps show for a shared link: just the logo
+      and the name. There is no description on purpose, so no extra text appears.
       Link previews need full addresses: if the website address ever changes,
-      update og:url and og:image as well.
+      update og:url and og:image as well. Raise the ?v= number whenever the
+      picture changes, so chat apps fetch the new one instead of a saved copy.
     -->
-    <meta name="description" content="Report di lavoro, cantieri e magazzino. Accesso riservato al personale di Otti Impianti." />
+    <!-- iPhone "Add to Home Screen": the icon and the name shown under it. -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Otti Impianti" />
     <!-- Staff-only app: keep it out of search results. Link previews still work. -->
     <meta name="robots" content="noindex, nofollow" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Otti Impianti" />
     <meta property="og:locale" content="it_IT" />
     <meta property="og:title" content="Otti Impianti" />
-    <meta property="og:description" content="Report di lavoro, cantieri e magazzino. Accesso riservato al personale di Otti Impianti." />
     <meta property="og:url" content="https://otti-impianti.expo.app/" />
-    <meta property="og:image" content="https://otti-impianti.expo.app/link-preview.png" />
+    <meta property="og:image" content="https://otti-impianti.expo.app/link-preview.png?v=2" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Logo di Otti Impianti" />
@@ -45,8 +48,9 @@
 
   <body>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <!-- In Italian: with no description tag, some apps show this text in link previews. -->
     <noscript>
-      You need to enable JavaScript to run this app.
+      Per usare Otti Impianti, attiva JavaScript nel browser.
     </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
