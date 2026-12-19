@@ -13,6 +13,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { waitForSocialExchange } from "@/lib/socialAuth";
 import { waitForEmailExchange } from "@/lib/accountEmail";
 import { previewAccount } from "@/lib/accountProfiles";
+import { authErrorMessage } from "@/lib/authErrors";
 
 type AuthContextValue = {
   user: AppUser | null;
@@ -106,7 +107,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!mounted || generation !== initialGeneration) return;
       if (sessionError) {
         setUser(null);
-        setError(sessionError.message);
+        setError(authErrorMessage(sessionError, t, t("login.authError")));
         setLoading(false);
       } else applySession(data.session);
     }).catch(() => {
@@ -144,7 +145,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     });
 
     if (authError || !data.user) {
-      setError(authError?.message || t("login.signInFailed"));
+      // Supabase words its errors in English ("Invalid login credentials").
+      setError(authErrorMessage(authError, t, t("login.signInFailed")));
       setLoading(false);
       return false;
     }
@@ -219,7 +221,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       recoveringPassword,
       finishRecovery: () => setRecoveringPassword(false),
     }),
-    [user, loading, error, recoveringPassword],
+    // t changes with the language, so signIn and refreshProfile word their errors in it.
+    [user, loading, error, recoveringPassword, t],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

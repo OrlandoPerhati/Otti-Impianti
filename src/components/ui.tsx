@@ -1,4 +1,5 @@
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { SoftEnter } from "./SoftEnter";
 import React, {
   PropsWithChildren,
@@ -318,6 +319,44 @@ export function Field(props: TextInputProps & { label: string }) {
   );
 }
 
+/** A password field with an eye button, so people can check what they typed. */
+export function PasswordField(props: Omit<TextInputProps, "secureTextEntry"> & { label: string }) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const { t } = useLanguage();
+  const [visible, setVisible] = useState(false);
+  const { label, style, ...rest } = props;
+
+  return (
+    <View style={styles.fieldWrap}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <View style={styles.passwordWrap}>
+        <TextInput
+          // A shown password is plain text: keep phone keyboards from changing it.
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          {...rest}
+          secureTextEntry={!visible}
+          accessibilityLabel={rest.accessibilityLabel || label}
+          placeholderTextColor={colors.muted}
+          style={[styles.input, glassStyle, styles.passwordInput, style]}
+        />
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityLabel={t("common.showPassword")}
+          accessibilityState={{ checked: visible }}
+          aria-checked={visible}
+          onPress={() => setVisible((value) => !value)}
+          style={styles.passwordEye}
+        >
+          <MaterialCommunityIcons name={visible ? "eye-off-outline" : "eye-outline"} size={20} color={colors.muted} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 const cardShadow = (colors: ThemeColors) =>
   Platform.OS === "web"
     ? {
@@ -573,5 +612,24 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
   inputMultiline: {
     minHeight: 116,
     textAlignVertical: "top",
+  },
+
+  passwordWrap: {
+    position: "relative",
+    justifyContent: "center",
+  },
+
+  passwordInput: {
+    paddingRight: 52,
+  },
+
+  passwordEye: {
+    position: "absolute",
+    right: 3,
+    top: 0,
+    bottom: 0,
+    width: 46,
+    justifyContent: "center",
+    alignItems: "center",
   },
 }));

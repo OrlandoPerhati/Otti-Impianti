@@ -43,6 +43,10 @@
         height: 100%;
         flex: 1;
       }
+      /* Edge adds its own reveal button to password fields; the app has its own eye button. */
+      input::-ms-reveal {
+        display: none;
+      }
     </style>
   </head>
 

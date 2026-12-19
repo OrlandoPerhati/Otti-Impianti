@@ -30,6 +30,7 @@ export const translations = {
       italian: "Italian",
       settings: "Settings",
       activityLog: "Activity log",
+      showPassword: "Show password",
     },
     login: {
       brandSubtitle: "Electrical installation management",
@@ -51,6 +52,14 @@ export const translations = {
         "These buttons disappear when Supabase is connected in production.",
       demoOwner: "Demo owner",
       demoWorker: "Demo technician",
+    },
+    authErrors: {
+      invalid_credentials: "Incorrect email or password.",
+      same_password: "The new password must be different from the old one.",
+      weak_password: "Use at least 8 characters and avoid common passwords.",
+      rate_limit: "Too many attempts. Wait a few minutes and try again.",
+      session: "Your session has expired. Log out and sign in again.",
+      network: "Could not reach the server. Check your connection and try again.",
     },
     workerHome: {
       hello: "Hi",
@@ -312,6 +321,7 @@ export const translations = {
       italian: "Italiano",
       settings: "Impostazioni",
       activityLog: "Registro attività",
+      showPassword: "Mostra password",
     },
     login: {
       brandSubtitle: "Gestione impianti elettrici",
@@ -334,6 +344,14 @@ export const translations = {
         "Questi pulsanti spariscono quando colleghiamo Supabase in produzione.",
       demoOwner: "Demo proprietario",
       demoWorker: "Demo tecnico",
+    },
+    authErrors: {
+      invalid_credentials: "Email o password non corretti.",
+      same_password: "La nuova password deve essere diversa da quella vecchia.",
+      weak_password: "Usa almeno 8 caratteri ed evita password troppo comuni.",
+      rate_limit: "Troppi tentativi. Attendi qualche minuto e riprova.",
+      session: "La sessione è scaduta. Esci e accedi di nuovo.",
+      network: "Impossibile contattare il server. Controlla la connessione e riprova.",
     },
     workerHome: {
       hello: "Ciao",

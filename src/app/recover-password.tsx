@@ -5,7 +5,7 @@ import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { AppText as Text } from "@/components/AppText";
 import { AppScrollView } from "@/components/AppScrollView";
-import { Card, Field, PrimaryButton, SecondaryButton } from "@/components/ui";
+import { Card, PasswordField, PrimaryButton, SecondaryButton } from "@/components/ui";
 import { BrandLogo } from "@/components/BrandLogo";
 import { PasswordResetDialog } from "@/components/PasswordResetDialog";
 import { useTheme } from "@/theme";
@@ -14,9 +14,10 @@ import { useAuth } from "@/context/AuthContext";
 import { supabase, demoMode } from "@/lib/supabase";
 import { recoveryCodeFromUrl } from "@/lib/recovery";
 import { validatePassword, AccountSecurityError } from "@/lib/accountSecurity";
+import { authErrorKey, authErrorMessage } from "@/lib/authErrors";
 
 export default function RecoverPassword() {
-  const {colors}=useTheme();const {language}=useLanguage();const it=language==="it";
+  const {colors}=useTheme();const {language,t}=useLanguage();const it=language==="it";
   const {recoveringPassword,finishRecovery,refreshProfile,signOut}=useAuth();
   const params=useLocalSearchParams<{code?:string}>();
   const used=useRef(new Set<string>());
@@ -41,6 +42,11 @@ export default function RecoverPassword() {
     const sub=Linking.addEventListener("url",({url})=>{void handle(url);});
     return()=>{active=false;sub.remove();};
   },[params.code,it]);
+  // Supabase words its errors in English. A lost or expired recovery session needs a new link.
+  function recoveryErrorMessage(e: unknown) {
+    const fallback=it?"Impossibile completare l’aggiornamento. Riprova o richiedi un nuovo collegamento.":"Could not complete the update. Try again or request a new link.";
+    return authErrorKey(e)==="session"?fallback:authErrorMessage(e,t,fallback);
+  }
   async function save() {
     if(busy||!recoveringPassword||demoMode)return;
     setBusy(true);setError("");
@@ -55,7 +61,7 @@ export default function RecoverPassword() {
       await refreshProfile().catch(()=>setError(it?"Password aggiornata. Accedi nuovamente se l’app non si riapre.":"Password updated. Sign in again if the app does not reopen."));
     }catch(e){
       const code=e instanceof AccountSecurityError?e.code:"";
-      setError(code==="password_mismatch"?(it?"Le password non corrispondono.":"The passwords do not match."):code==="weak_password"?(it?"Usa almeno 8 caratteri ed evita password troppo comuni.":"Use at least 8 characters and avoid common passwords."):code==="password_too_long"?(it?"Usa al massimo 128 caratteri.":"Use at most 128 characters."):(it?"Impossibile completare l’aggiornamento. Riprova o richiedi un nuovo collegamento.":"Could not complete the update. Try again or request a new link."));
+      setError(code==="password_mismatch"?(it?"Le password non corrispondono.":"The passwords do not match."):code==="weak_password"?(it?"Usa almeno 8 caratteri ed evita password troppo comuni.":"Use at least 8 characters and avoid common passwords."):code==="password_too_long"?(it?"Usa al massimo 128 caratteri.":"Use at most 128 characters."):recoveryErrorMessage(e));
     }finally{setBusy(false);}
   }
   async function cancel(){if(busy)return;try{if(recoveringPassword)await signOut("local");router.replace("/login");}catch{setError(it?"Impossibile uscire. Riprova.":"Could not sign out. Try again.");}}
@@ -64,8 +70,8 @@ export default function RecoverPassword() {
       <Card style={{gap:16,padding:22}}><View style={{flexDirection:"row",justifyContent:"space-between",alignItems:"center"}}><BrandLogo size={44}/></View>
         <Text style={{fontSize:26,fontWeight:"800"}}>{done?(it?"Password aggiornata":"Password updated"):(it?"Reimposta password":"Reset password")}</Text>
         {checking?<Text>{it?"Verifica del collegamento…":"Checking recovery link…"}</Text>:done?<><Text>{it?"La nuova password è pronta.":"Your new password is ready."}</Text><PrimaryButton label={it?"Continua nell’app":"Continue to the app"} onPress={()=>router.replace("/")}/></>:recoveringPassword?<>
-          <Field label={it?"Nuova password":"New password"} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" autoCapitalize="none" autoCorrect={false} maxLength={128} editable={!busy}/>
-          <Field label={it?"Conferma password":"Confirm password"} value={confirm} onChangeText={setConfirm} secureTextEntry autoComplete="new-password" textContentType="newPassword" autoCapitalize="none" autoCorrect={false} maxLength={128} editable={!busy}/>
+          <PasswordField label={it?"Nuova password":"New password"} value={password} onChangeText={setPassword} autoComplete="new-password" textContentType="newPassword" autoCapitalize="none" autoCorrect={false} maxLength={128} editable={!busy}/>
+          <PasswordField label={it?"Conferma password":"Confirm password"} value={confirm} onChangeText={setConfirm} autoComplete="new-password" textContentType="newPassword" autoCapitalize="none" autoCorrect={false} maxLength={128} editable={!busy}/>
           <PrimaryButton label={busy?(it?"Aggiornamento…":"Updating…"):(it?"Salva nuova password":"Save new password")} disabled={busy} onPress={save}/>
         </>:<><Text style={{color:colors.muted,lineHeight:21}}>{it?"Apri un collegamento di recupero valido nello stesso browser o dispositivo che lo ha richiesto.":"Open a valid recovery link on the same browser or device that requested it."}</Text><SecondaryButton label={it?"Richiedi nuovo collegamento":"Request a new link"} onPress={()=>setRequest(true)}/></>}
         {!!error&&<Text accessibilityRole="alert" style={{color:colors.red,lineHeight:21}}>{error}</Text>}

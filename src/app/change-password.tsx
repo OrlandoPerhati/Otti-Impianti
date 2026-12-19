@@ -4,9 +4,10 @@ import { KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 import { AppText as Text } from "@/components/AppText";
 import { router } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Card, DangerButton, Field, PrimaryButton } from '@/components/ui';
+import { Card, DangerButton, PasswordField, PrimaryButton } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { authErrorMessage } from '@/lib/authErrors';
 import { supabase } from '@/lib/supabase';
 import { useTheme, makeThemedStyles, ThemeColors } from '@/theme';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,7 +17,7 @@ export default function ChangePasswordScreen() {
   const styles = useStyles();
 
   const { user, refreshProfile, signOut } = useAuth();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [saving, setSaving] = useState(false);
@@ -67,9 +68,8 @@ export default function ChangePasswordScreen() {
       await refreshProfile();
       router.replace('/');
     } catch (e) {
-      // Supabase rejects short, common or leaked passwords with this code.
-      if ((e as { code?: string })?.code === 'weak_password') setError(labels.weak);
-      else setError(e instanceof Error ? e.message : (e as { message?: string })?.message || labels.error);
+      // Supabase words its errors in English; show known ones in the app's language.
+      setError(authErrorMessage(e, t, labels.error));
     } finally {
       setSaving(false);
     }
@@ -97,8 +97,8 @@ export default function ChangePasswordScreen() {
         <Text style={styles.title}>{labels.title}</Text>
         <Text style={styles.body}>{labels.body}</Text>
         {!!error && <Text accessibilityRole="alert" style={{color: colors.red}}>{error}</Text>}
-        <Field label={labels.password} value={password} onChangeText={setPassword} secureTextEntry />
-        <Field label={labels.confirm} value={confirm} onChangeText={setConfirm} secureTextEntry />
+        <PasswordField label={labels.password} value={password} onChangeText={setPassword} autoComplete="new-password" textContentType="newPassword" maxLength={128} editable={!saving} />
+        <PasswordField label={labels.confirm} value={confirm} onChangeText={setConfirm} autoComplete="new-password" textContentType="newPassword" maxLength={128} editable={!saving} onSubmitEditing={save} />
         <PrimaryButton label={labels.save} onPress={save} disabled={saving} />
         <DangerButton subtle icon="logout" label={labels.logout} onPress={logout}/>
         </Card>

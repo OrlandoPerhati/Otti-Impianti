@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "@/components/AppText";
 import { router } from "expo-router";
-import { Card, Field, PrimaryButton, Screen } from "@/components/ui";
+import { Card, Field, PasswordField, PrimaryButton, Screen } from "@/components/ui";
 import { useLanguage } from "@/context/LanguageContext";
 import { fetchJobSites } from "@/lib/data";
 import { inviteWorker } from "@/lib/adminWorkers";
@@ -189,11 +189,14 @@ export default function NewWorkerScreen() {
                 value={employmentLevel}
                 onChange={setEmploymentLevel}
               />
-              <Field
+              {/* The owner sets this for someone else, so the browser should not
+                  save it or suggest a random one. */}
+              <PasswordField
                 label={labels.password}
                 value={temporaryPassword}
                 onChangeText={setTemporaryPassword}
-                secureTextEntry
+                autoComplete="off"
+                textContentType="none"
               />
               <Text style={styles.help}>{labels.passwordHelp}</Text>
               <Text style={styles.fieldLabel}>{labels.site}</Text>
