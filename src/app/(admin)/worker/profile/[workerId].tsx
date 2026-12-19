@@ -2,6 +2,7 @@ import { HoverableRow } from "@/components/HoverableRow";
 import { AppDialog } from "@/components/AppDialog";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import { EmploymentLevel } from "@/components/EmploymentLevel";
+import { TemporaryPasswordButton } from "@/components/TemporaryPassword";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { Alert } from "@/lib/alert";
@@ -149,6 +150,8 @@ export default function GlobalWorkerProfileScreen() {
         </Card>
         {!worker.deletionRequestedAt && user?.role === "admin" && <SecondaryButton label={it ? "Modifica dati" : "Edit details"}
           onPress={() => router.push({pathname:"/(admin)/edit-account",params:{userId:worker.id}})}/>}
+        {worker.active && !worker.deletionRequestedAt && !worker.deletedAt && worker.role !== "admin" && user?.role === "admin" &&
+          <TemporaryPasswordButton workerId={worker.id} workerName={worker.fullName} />}
         {!worker.deletionRequestedAt && worker.role !== "admin" && <EmploymentLevel workerId={worker.id} />}
         <View style={styles.metrics}>
           <Metric value={String(worker.reportCount)} label={labels.reports} />

@@ -152,6 +152,42 @@ export async function setWorkerRole(
   if (error) throw error;
 }
 
+/** Why a temporary password was refused, so the screen can explain it in the chosen language. */
+export type TemporaryPasswordProblem =
+  | "weak_password"
+  | "invalid_password"
+  | "account_unavailable"
+  | "not_deployed"
+  | "failed";
+
+export class TemporaryPasswordError extends Error {
+  constructor(readonly problem: TemporaryPasswordProblem, message: string) {
+    super(message);
+    this.name = "TemporaryPasswordError";
+  }
+}
+
+const reportedProblems: TemporaryPasswordProblem[] = ["weak_password", "invalid_password", "account_unavailable"];
+
+/** The owner gives a worker a new temporary password; the worker must replace it at the next login. */
+export async function setTemporaryPassword(workerId: string, temporaryPassword: string) {
+  const { data, error } = await supabase.functions.invoke("reset-worker-password", {
+    body: { workerId, temporaryPassword },
+  });
+  if (error) {
+    const response = (error as { context?: { status?: unknown; json?: () => Promise<any> } }).context;
+    let details: { error?: string; code?: string } | undefined;
+    if (typeof response?.json === "function") {
+      try { details = await response.json(); } catch {}
+    }
+    const reported = reportedProblems.find((problem) => problem === details?.code);
+    // 404 comes from Supabase itself: the function has not been deployed yet.
+    const problem = reported || (response?.status === 404 ? "not_deployed" : "failed");
+    throw new TemporaryPasswordError(problem, details?.error || error.message);
+  }
+  if (!data?.updated) throw new TemporaryPasswordError("failed", data?.error || "The new password could not be confirmed");
+}
+
 export async function deleteWorker(workerId: string) {
   const { data, error } = await supabase.functions.invoke("delete-worker", {
     body: { workerId },
