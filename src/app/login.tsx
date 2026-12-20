@@ -20,7 +20,7 @@ import { demoMode } from "@/lib/supabase";
 
 export default function LoginScreen() {
   const {colors} = useTheme(); const styles = useStyles();
-  const {user,signIn,demoSignIn,error,loading,refreshProfile} = useAuth();
+  const {user,signIn,demoSignIn,error,loading,refreshProfile,offline} = useAuth();
   const {language,t} = useLanguage(); const it = language === "it";
   const [email,setEmail] = useState(""), [password,setPassword] = useState("");
   const [showPassword,setShowPassword] = useState(false), [remember,setRemember] = useState(rememberSignIn);
@@ -47,6 +47,8 @@ export default function LoginScreen() {
     } catch (error) {setLocalError(socialErrorMessage(error,it));}
     finally {setProviderBusy(null);}
   }
+  // Signed in, but no connection: keep the saved sign-in instead of asking for the password.
+  if (offline) return <OfflineNotice/>;
   if (loading && !email && !password && !providerBusy) return <View style={styles.loading}><ActivityIndicator size="large" color={colors.blue}/></View>;
   return <SafeAreaView style={styles.safe}>
     
@@ -102,6 +104,59 @@ export default function LoginScreen() {
   </SafeAreaView>;
 }
 
+function OfflineNotice() {
+  const {colors} = useTheme(); const styles = useStyles();
+  const {loading,retryConnection,signOut} = useAuth();
+  const {t} = useLanguage();
+  // Flags, not text: the words follow the language even if it changes while they show.
+  const [cantSwitch,setCantSwitch] = useState(false), [leaving,setLeaving] = useState(false), [tried,setTried] = useState(false);
+  const busy = loading || leaving;
+  // Keep trying without a tap: every 30 s for a weak signal, and as soon as the browser sees a network.
+  useEffect(()=>{
+    const quietly = () => retryConnection(true);
+    const timer = setInterval(quietly,30000);
+    const web = Platform.OS === "web" && typeof window !== "undefined";
+    if (web) window.addEventListener("online",quietly);
+    return ()=>{clearInterval(timer);if (web) window.removeEventListener("online",quietly);};
+  },[retryConnection]);
+  function retry() {
+    if (busy) return;
+    setCantSwitch(false);setTried(true);retryConnection();
+  }
+  async function switchAccount() {
+    if (busy) return;
+    setLeaving(true);setCantSwitch(false);
+    // With no signal Supabase may be unable to forget the saved sign-in: say so instead.
+    try {await signOut("local");}
+    catch {setCantSwitch(true);}
+    finally {setLeaving(false);}
+  }
+  return <SafeAreaView style={styles.safe}>
+    <AppScrollView style={styles.fill} contentContainerStyle={styles.content}>
+      <View testID="offline-notice" style={styles.form}>
+        <Card style={styles.card}>
+          <View style={styles.headingBlock}>
+            <MaterialCommunityIcons name="wifi-off" size={34} color={colors.muted}/>
+            <Text accessibilityRole="header" style={styles.heading}>{t("login.offlineTitle")}</Text>
+            <Text style={styles.offlineBody}>{t("login.offlineBody")}</Text>
+          </View>
+          {cantSwitch&&<Text accessibilityRole="alert" style={styles.error}>{t("login.otherAccountOffline")}</Text>}
+          {!cantSwitch&&tried&&!loading&&<Text accessibilityRole="alert" style={styles.offlineStill}>{t("login.stillOffline")}</Text>}
+          <Pressable accessibilityRole="button" accessibilityState={{disabled:busy,busy:loading}} aria-disabled={busy} aria-busy={loading} disabled={busy} onPress={retry} style={({pressed})=>[styles.loginButton,{opacity:busy?0.6:pressed?0.85:1}]}>
+            <LinearGradient colors={[colors.navy,colors.primary]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.loginGradient}>
+              <Text style={styles.loginText}>{loading?t("login.retrying"):t("live.retry")}</Text>
+            </LinearGradient>
+          </Pressable>
+          <Pressable accessibilityRole="button" aria-disabled={busy} disabled={busy} onPress={switchAccount} style={styles.accountRequest}>
+            <Text style={styles.link}>{t("login.otherAccount")}</Text>
+          </Pressable>
+          <View style={styles.offlineFooter}><LanguageSwitcher compact/></View>
+        </Card>
+      </View>
+    </AppScrollView>
+  </SafeAreaView>;
+}
+
 const useStyles = makeThemedStyles(colors=>StyleSheet.create({
   safe:{flex:1,backgroundColor:"transparent"},fill:{flex:1,minWidth:0},
   loading:{flex:1,backgroundColor:"transparent",alignItems:"center",justifyContent:"center"},
@@ -124,4 +179,6 @@ const useStyles = makeThemedStyles(colors=>StyleSheet.create({
   accountRequest:{minHeight:44,justifyContent:"center",alignItems:"center"},accountCopy:{fontSize:12,lineHeight:19,color:colors.muted,textAlign:"center"},
   footer:{flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:8},
   demo:{gap:10,paddingTop:12},
+  offlineBody:{fontSize:14,lineHeight:21,color:colors.muted,textAlign:"center"},offlineFooter:{alignItems:"center"},
+  offlineStill:{fontSize:13,lineHeight:20,color:colors.text,textAlign:"center",fontWeight:"600"},
 }));

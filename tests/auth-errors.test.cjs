@@ -96,7 +96,7 @@ test('sign-in and password screens use the translated messages',()=>{
   assert.match(context,/authErrorMessage\(authError, t, t\("login\.signInFailed"\)\)/);
   assert.doesNotMatch(context,/authError\?\.message|sessionError\.message/);
   // signIn sits in a memo: without t in its dependencies it keeps the old language after a switch.
-  assert.match(context,/\[user, loading, error, recoveringPassword, t\]/);
+  assert.match(context,/\[user, loading, error, offline, recoveringPassword, t\]/);
   assert.match(fs.readFileSync('src/app/recover-password.tsx','utf8'),/authErrorMessage\(e,t,fallback\)/);
 });
 

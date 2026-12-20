@@ -2,9 +2,11 @@ import { disableReminder } from "@/lib/reminders";
 import React, {
   createContext,
   PropsWithChildren,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { AppUser, UserRole } from "@/types";
@@ -15,11 +17,16 @@ import { waitForEmailExchange } from "@/lib/accountEmail";
 import { previewAccount } from "@/lib/accountProfiles";
 import { authErrorMessage } from "@/lib/authErrors";
 import { errorMessage, isConnectionError, TranslatedError } from "@/lib/errorMessages";
+import { afterProfileFailure } from "@/lib/sessionRecovery";
 
 type AuthContextValue = {
   user: AppUser | null;
   loading: boolean;
   error: string | null;
+  /** Signed in, but the server could not be reached to load the profile. The sign-in stays saved. */
+  offline: boolean;
+  /** Reads the saved sign-in again. `quiet` leaves the screen as it is while trying. */
+  retryConnection: (quiet?: boolean) => void;
   signIn: (email: string, password: string) => Promise<boolean>;
   signOut: (scope?: "local" | "global") => Promise<void>;
   recoveringPassword: boolean;
@@ -36,6 +43,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [loading, setLoading] = useState(!demoMode);
   const [recoveringPassword, setRecoveringPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
+  // Who is on screen, for the sign-in listener below, which outlives each render.
+  const shownUserId = useRef<string | null>(null);
+  useEffect(() => { shownUserId.current = user?.id ?? null; }, [user]);
+  const retryRef = useRef<(quiet?: boolean) => void>(() => {});
+  const retryConnection = useCallback((quiet?: boolean) => retryRef.current(quiet), []);
 
   async function loadProfile(userId: string, email: string): Promise<AppUser> {
     const { data, error: profileError } = await supabase
@@ -79,6 +92,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (timer) clearTimeout(timer);
       if (!session?.user) {
         setUser(null);
+        setOffline(false);
         setLoading(false);
         return;
       }
@@ -91,13 +105,20 @@ export function AuthProvider({ children }: PropsWithChildren) {
           const profile = await loadProfile(session.user.id, session.user.email || "");
           if (mounted && request === generation) {
             setUser(profile);
+            setOffline(false);
             setError(null);
           }
         } catch (e) {
           if (mounted && request === generation) {
-            setUser(null);
-            setError(errorMessage(e, t, t("login.invalidProfile")));
-            await supabase.auth.signOut({scope: "local"});
+            const next = afterProfileFailure(e, shownUserId.current === session.user.id);
+            if (next !== "keep") setUser(null);
+            if (next === "offline") {
+              setOffline(true);
+              setError(null);
+            } else if (next === "signOut") {
+              setError(errorMessage(e, t, t("login.invalidProfile")));
+              await supabase.auth.signOut({scope: "local"});
+            }
           }
         } finally {
           if (mounted && request === generation) setLoading(false);
@@ -105,22 +126,39 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }, 0);
     }
 
-    const initialGeneration = generation;
-    void supabase.auth.getSession().then(({ data, error: sessionError }) => {
-      if (!mounted || generation !== initialGeneration) return;
-      if (sessionError) {
+    // Reads the saved sign-in: when the app opens, and again on "Try again".
+    function loadSavedSession() {
+      const started = generation;
+      void supabase.auth.getSession().then(({ data, error: sessionError }) => {
+        if (!mounted || generation !== started) return;
+        if (!sessionError) return applySession(data.session);
         setUser(null);
-        setError(authErrorMessage(sessionError, t, t("login.authError")));
+        if (isConnectionError(sessionError)) {
+          // Supabase keeps the saved sign-in when it can't reach the server to renew it.
+          setOffline(true);
+          setError(null);
+        } else {
+          setOffline(false);
+          setError(authErrorMessage(sessionError, t, t("login.authError")));
+        }
         setLoading(false);
-      } else applySession(data.session);
-    }).catch(() => {
-      if (mounted) {
-        setUser(null);
-        setError(t("login.authError"));
-        setLoading(false);
-      }
-    });
+      }).catch(() => {
+        if (mounted && generation === started) {
+          setUser(null);
+          setError(t("login.authError"));
+          setLoading(false);
+        }
+      });
+    }
+    loadSavedSession();
+    retryRef.current = (quiet = false) => {
+      if (!quiet) setLoading(true);
+      loadSavedSession();
+    };
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      // getSession() above reports the starting state, with the reason when it fails.
+      // INITIAL_SESSION repeats it without the reason, so no signal would look signed out.
+      if (event === "INITIAL_SESSION") return;
       if (event === "PASSWORD_RECOVERY") setRecoveringPassword(true);
       if (event === "SIGNED_OUT") setRecoveringPassword(false);
       applySession(session);
@@ -129,6 +167,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       mounted = false;
       generation++;
       if (timer) clearTimeout(timer);
+      retryRef.current = () => {};
       listener.subscription.unsubscribe();
     };
   }, []);
@@ -157,12 +196,22 @@ export function AuthProvider({ children }: PropsWithChildren) {
     try {
       const profile = await loadProfile(data.user.id, data.user.email || email);
       setUser(profile);
+      setOffline(false);
       setLoading(false);
       return true;
     } catch (e) {
+      const next = afterProfileFailure(e, shownUserId.current === data.user.id);
+      if (next === "keep") {
+        // The sign-in listener already loaded and showed this person.
+        setLoading(false);
+        return true;
+      }
       setUser(null);
-      await supabase.auth.signOut({scope: "local"});
-      setError(errorMessage(e, t, t("login.invalidProfile")));
+      if (next === "offline") setOffline(true);
+      else {
+        await supabase.auth.signOut({scope: "local"});
+        setError(errorMessage(e, t, t("login.invalidProfile")));
+      }
       setLoading(false);
       return false;
     }
@@ -176,17 +225,27 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (!supabaseConfigured) return;
     const { data, error: identityError } = await supabase.auth.getUser();
     if (identityError || !data.user) {
+      if (identityError && isConnectionError(identityError)) {
+        // No signal: keep the saved sign-in, and whoever is already on screen.
+        if (!shownUserId.current) setOffline(true);
+        throw identityError;
+      }
       setUser(null);
-      throw identityError && isConnectionError(identityError) ? identityError : new TranslatedError(t("login.authError"));
+      throw new TranslatedError(t("login.authError"));
     }
     try {
       const profile = await loadProfile(data.user.id, data.user.email || "");
       setUser(profile);
+      setOffline(false);
       setError(null);
     } catch (e) {
-      setUser(null);
-      setError(errorMessage(e, t, t("login.invalidProfile")));
-      await supabase.auth.signOut({scope: "local"});
+      const next = afterProfileFailure(e, shownUserId.current === data.user.id);
+      if (next !== "keep") setUser(null);
+      if (next === "offline") setOffline(true);
+      else if (next === "signOut") {
+        setError(errorMessage(e, t, t("login.invalidProfile")));
+        await supabase.auth.signOut({scope: "local"});
+      }
       throw e;
     }
   }
@@ -198,6 +257,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
     await disableReminder().catch(() => {});
     setRecoveringPassword(false);
+    setOffline(false);
     setUser(null);
   }
 
@@ -220,6 +280,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       user,
       loading,
       error,
+      offline,
+      retryConnection,
       signIn,
       signOut,
       demoSignIn,
@@ -228,7 +290,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       finishRecovery: () => setRecoveringPassword(false),
     }),
     // t changes with the language, so signIn and refreshProfile word their errors in it.
-    [user, loading, error, recoveringPassword, t],
+    [user, loading, error, offline, recoveringPassword, t],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

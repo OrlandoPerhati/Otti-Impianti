@@ -52,6 +52,13 @@ export const translations = {
         "These buttons disappear when Supabase is connected in production.",
       demoOwner: "Demo owner",
       demoWorker: "Demo technician",
+      offlineTitle: "No connection",
+      offlineBody:
+        "We can't reach the server. Your sign-in is still saved on this device, so there's no need to type your password again. When the signal is back, the app tries again on its own.",
+      stillOffline: "Still no connection.",
+      retrying: "Trying again…",
+      otherAccount: "Sign in with another account",
+      otherAccountOffline: "Switching account needs a connection. Try again when you have signal.",
     },
     authErrors: {
       invalid_credentials: "Incorrect email or password.",
@@ -413,6 +420,13 @@ export const translations = {
         "Questi pulsanti spariscono quando colleghiamo Supabase in produzione.",
       demoOwner: "Demo proprietario",
       demoWorker: "Demo tecnico",
+      offlineTitle: "Nessuna connessione",
+      offlineBody:
+        "Non riusciamo a contattare il server. Il tuo accesso resta salvato su questo dispositivo, quindi non serve inserire di nuovo la password. Quando torna il segnale l’app riprova da sola.",
+      stillOffline: "Ancora nessuna connessione.",
+      retrying: "Nuovo tentativo…",
+      otherAccount: "Accedi con un altro account",
+      otherAccountOffline: "Per cambiare account serve la connessione. Riprova quando torna il segnale.",
     },
     authErrors: {
       invalid_credentials: "Email o password non corretti.",
