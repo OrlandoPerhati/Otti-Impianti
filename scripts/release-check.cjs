@@ -31,6 +31,18 @@ function validateReleaseEnvironment(env) {
     if (privileged) missing.push(name + ' contains a server credential and cannot be bundled');
   }
   if (!validKey) missing.push('EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY must be a publishable/anon key, never a server key');
+  // The company named on the privacy, terms and support pages. These live in the
+  // Expo environment, not in the public repository; without them the published
+  // pages would show placeholders.
+  const legal = [
+    ['EXPO_PUBLIC_LEGAL_COMPANY', (v) => v.trim().length >= 2, "the company's legal name"],
+    ['EXPO_PUBLIC_LEGAL_ADDRESS', (v) => v.trim().length >= 8, "the company's registered address"],
+    ['EXPO_PUBLIC_PRIVACY_EMAIL', (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && !/@example\.(com|org|net)$/i.test(v), 'the real privacy contact email'],
+    ['EXPO_PUBLIC_LEGAL_VAT', (v) => /^\d{11}$/.test(v), "the company's 11-digit VAT number (partita IVA)"],
+  ];
+  for (const [name, valid, what] of legal) {
+    if (!valid(String(env[name] || ''))) missing.push(`${name} must hold ${what}`);
+  }
   if (env.EXPO_PUBLIC_DEMO_MODE !== 'false') missing.push('EXPO_PUBLIC_DEMO_MODE must be false');
   if (missing.length) throw new Error('Release configuration incomplete:\n- ' + missing.join('\n- '));
 }

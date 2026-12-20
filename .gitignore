@@ -19,3 +19,6 @@ credentials.json
 # Local source archives and Supabase CLI temp files
 *.zip
 supabase/.temp/
+
+# Local Claude Code settings
+.claude/

@@ -1,4 +1,8 @@
-# Ottoimpianti Security Rules
+# Security
+
+## Reporting a vulnerability
+
+Please don’t open a public issue. Report it privately instead: on this repository’s **Security** tab, click **Report a vulnerability**.
 
 ## Non-negotiable design rules
 

@@ -1,109 +1,102 @@
-# Ottoimpianti Mobile — V1 Foundation
+# Otti Impianti
 
-A real React Native / Expo foundation for an electrical-installation company.
+Work reports, job sites and warehouse stock for a small electrical installation company in Italy.
 
-## What exists in V1
+*App interna per rapportini di lavoro, cantieri e magazzino.*
 
-- iPhone + Android project structure
-- Worker and admin interfaces
-- Secure login architecture
-- Role comes from the database — users do not choose "Admin"
-- Worker daily report workflow
-- Cantieri
-- Inventory / magazzino
-- Worker list
-- Supabase/PostgreSQL schema
-- Row Level Security policies
-- Transactional report approval -> inventory movements
-- Audit log foundation
-- Demo mode so the UI runs before Supabase is connected
+Technicians record their working day on their phone: hours, job site, materials used and photos of the finished work. The owner reviews each report, and approving it is what takes the materials out of the warehouse. The same code runs as a website and can be built as an iPhone or Android app.
 
-## Recommended environment
+It's live at [otti-impianti.expo.app](https://otti-impianti.expo.app), but there's no public sign-up: the company creates every account.
 
-Expo SDK 57 is the current stable SDK used by this project.
+## Features
 
-Use Node.js 22.13+.
+**For technicians**
 
-## 1. Install
+- Daily report: work entries with start and end times, breaks, job site, description, materials used and photos of the finished work
+- Unsent reports survive a page reload, and photos that fail to upload can be retried
+- Each report shows its status, and the reason when it's sent back
+- Optional daily reminder
+- Italian by default, English available
 
-```bash
-npm install
+**For the owner**
+
+- Dashboard and report review: approve a report, send it back with a reason, or correct it
+- Job sites (*cantieri*): create and manage them, and choose which technicians work on each
+- Warehouse (*magazzino*): items and stock levels, with stock movements written when a report is approved
+- Workers (*operai*): create accounts, set a temporary password, deactivate or delete accounts, record employment level
+- Monthly hours per worker
+- Activity log of important actions
+
+**Accounts and privacy**
+
+- Email and password sign-in, optional Google sign-in, password recovery, and a forced password change after a temporary password
+- Privacy, terms, cookie and data-request pages in Italian and English
+
+## How it's built
+
+| Part | Technology |
+| --- | --- |
+| App | [Expo](https://expo.dev) SDK 57, Expo Router, React Native, React Native Web, TypeScript |
+| Backend | [Supabase](https://supabase.com): Postgres with Row Level Security, Auth, Storage, Realtime |
+| Server code | Supabase Edge Functions (Deno) for actions that need administrator rights |
+| Hosting | EAS Hosting for the website, EAS Update for installed apps |
+| Tests | Node's built-in test runner |
+
+## Security model
+
+- **The database decides who can do what.** Row Level Security is on for every business table, and the SQL functions check the caller's role. The app can't give itself more rights.
+- **No server keys in the app.** The app only holds Supabase's publishable key. Creating accounts, setting temporary passwords, deleting accounts and changing sign-in emails run in Edge Functions, the only place the service-role key exists.
+- **Stock only changes on approval.** Technicians can't edit stock. Materials go on a report, and approving it writes the stock movements in a single database transaction.
+- **Private photos.** Report photos sit in a private storage bucket and are shown through signed links that expire after five minutes.
+- **Audit trail.** Important actions are written to the activity log.
+- **Release checks.** Publishing stops if a server key ends up in a public setting, or if a required setting is missing.
+
+More in [SECURITY.md](SECURITY.md).
+
+## Project layout
+
+```text
+src/app/          screens (Expo Router); (admin) and (worker) hold each role's screens
+src/components/   shared interface pieces
+src/lib/          data access, photos, reminders, error messages
+src/context/      sign-in and language state
+src/i18n.ts       Italian and English text
+supabase/         database SQL (run in number order) and Edge Functions
+tests/            automated tests
+scripts/          publishing and release checks
+ops/              read-only checks for the live database
+docs/             setup guides and dated project notes
+release/          app store material and the backup guide
 ```
 
-If Expo reports dependency-version mismatches, run:
+## Run it locally
+
+You need Node.js 22.13 or newer.
 
 ```bash
-npx expo install --fix
-```
-
-## 2. Configure environment
-
-Copy:
-
-```bash
+npm ci
 cp .env.example .env
 ```
 
-At first you can leave:
+**Try it without a backend.** In `.env`, set `EXPO_PUBLIC_DEMO_MODE=true`, then run `npm run web`. On the sign-in page, click **Privacy** under the sign-in box, then choose **Demo proprietario** (owner) or **Demo tecnico** (technician). If the storage notice covers them, click **Ho capito** first. Demo mode shows sample data and needs no database.
 
-```env
-EXPO_PUBLIC_DEMO_MODE=true
-```
+**With your own Supabase project.** Follow [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md) to create the database, then put your project URL and publishable key in `.env`. The Edge Functions are described in [supabase/functions/README.md](supabase/functions/README.md).
 
-This lets you preview the app without a database.
-
-## 3. Start
+## Checks
 
 ```bash
-npx expo start
+npm run typecheck   # TypeScript
+npm test            # automated tests
 ```
 
-Install Expo Go on your phone and scan the QR code, or use an Android/iOS simulator.
+The tests read the SQL files, translations, error messages, release settings and publishing steps. For example, one test fails if a database error message has no Italian and English translation.
 
-## 4. Preview accounts
+## Publishing
 
-When demo mode is enabled the login page contains DEVELOPMENT-ONLY buttons:
+`npm run publish:web` runs the checks, builds the website with the settings stored in Expo (EAS), and deploys it. The settings it needs, including the company details shown on the legal pages, are listed in [.env.example](.env.example) and [docs/AUTOMATIC-UPDATES.md](docs/AUTOMATIC-UPDATES.md).
 
-- Demo proprietario
-- Demo tecnico
+## License
 
-These buttons are not intended for production.
+No license is granted. The code is public so it can be read, but it may not be copied, changed or reused without permission.
 
-## 5. Connect Supabase
-
-1. Create a Supabase project.
-2. Open SQL Editor.
-3. Run `supabase/001_schema.sql`.
-4. Put the project's URL and publishable key in `.env`.
-5. Set `EXPO_PUBLIC_DEMO_MODE=false`.
-6. Create the owner's account in Supabase Authentication.
-7. In SQL Editor, promote that account to admin:
-
-```sql
-update public.profiles
-set role = 'admin'
-where id = (
-  select id from auth.users where email = 'OWNER_EMAIL_HERE'
-);
-```
-
-Never put Supabase's `service_role` key in this app.
-
-## Important
-
-V1 is the secure foundation, not the finished production app.
-
-Before production we still need:
-
-- Admin employee invitations via a protected Edge Function
-- Photo uploads to a private Storage bucket
-- Report approval screen
-- Offline report queue / sync
-- Push notifications
-- Strong production monitoring
-- Automated backup/recovery configuration
-- Privacy/GDPR review
-- Store builds and signing
-- Testing on real iPhones and Android devices
-
-Read `SECURITY.md` before connecting real company data.
+© 2026 Orlando Perhati

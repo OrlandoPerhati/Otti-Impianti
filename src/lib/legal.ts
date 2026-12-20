@@ -1,9 +1,14 @@
-/** Public company details checked against the company's official website on 16 November 2026. */
+/**
+ * The company named on the privacy, terms and support pages. The real details are
+ * EXPO_PUBLIC_LEGAL_* settings in the Expo (EAS) environment, so they are not stored
+ * in this repository. Publishing stops if one is missing (scripts/release-check.cjs);
+ * local and demo copies show these placeholders.
+ */
 export const legal = {
   company: process.env.EXPO_PUBLIC_LEGAL_COMPANY || "Otti Impianti",
   address: process.env.EXPO_PUBLIC_LEGAL_ADDRESS || "[Company address]",
   email: process.env.EXPO_PUBLIC_PRIVACY_EMAIL || "privacy@example.com",
-  vat: "[VAT number]",
+  vat: process.env.EXPO_PUBLIC_LEGAL_VAT || "[VAT number]",
   updated: "2026-11-16",
 };
 export type LegalPage = "privacy" | "terms" | "cookies" | "account-request";

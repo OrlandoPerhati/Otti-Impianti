@@ -12,10 +12,11 @@ is informational: Got it dismisses it, Details opens the storage policy. There
 is no invented optional-tracking consent or preselected marketing permission.
 Strictly necessary sign-in and user-requested preference storage remain enabled.
 
-Company defaults were checked on the official website: Otti Impianti, [Company address], P.IVA [VAT number], contact
-privacy@example.com The public notice contact can be overridden. Configure
-EXPO_PUBLIC_LEGAL_COMPANY, EXPO_PUBLIC_LEGAL_ADDRESS and EXPO_PUBLIC_PRIVACY_EMAIL
-to change the public notice if the company confirms different details.
+The company named on these pages comes from four settings in the Expo
+environment, so the real details are not stored in this repository:
+EXPO_PUBLIC_LEGAL_COMPANY, EXPO_PUBLIC_LEGAL_ADDRESS, EXPO_PUBLIC_PRIVACY_EMAIL and
+EXPO_PUBLIC_LEGAL_VAT. Use the details published on the company's official website.
+Publishing stops if one is missing; local and demo copies show placeholders.
 
 ## Company review before publication
 
@@ -51,7 +52,7 @@ workers to edit their own authorization fields.
 
 ## References used
 
-- Company contacts: the company's official website
+- Company details: the company's official website
 - GDPR information requirements: https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng
 - EDPB rights guidance: https://www.edpb.europa.eu/sme/be-compliant/respect-individuals-rights_en
 - Italian cookie guidance: https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/9677876

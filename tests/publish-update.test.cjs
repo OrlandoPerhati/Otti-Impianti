@@ -6,6 +6,8 @@ const environment={
   EXPO_PUBLIC_SUPABASE_URL:'https://bubnqsqxeckourwulocq.supabase.co',
   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test_only_fake_key',
   EXPO_PUBLIC_DEMO_MODE:'false',EXPO_PUBLIC_APP_URL:'https://otti-impianti.expo.app',
+  EXPO_PUBLIC_LEGAL_COMPANY:'Azienda di Prova',EXPO_PUBLIC_LEGAL_ADDRESS:'Via di Prova 1, 00100 Roma',
+  EXPO_PUBLIC_PRIVACY_EMAIL:'privacy@azienda.invalid',EXPO_PUBLIC_LEGAL_VAT:'12345678901',
 };
 test('a release exports both native platforms and web before its first upload', () => {
   const plan=releasePlan({mode:'all',environment:'preview'},'release-test-123');

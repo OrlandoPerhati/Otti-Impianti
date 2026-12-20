@@ -53,6 +53,11 @@ Those remain separate work. Data refresh does not silently submit a draft.
      preview/deployment URL. Keep the existing production subdomain. If this
      address ever changes, also update `og:url` and `og:image` in
      `public/index.html`, which set the link preview shown in WhatsApp and email.
+   - `EXPO_PUBLIC_LEGAL_COMPANY`, `EXPO_PUBLIC_LEGAL_ADDRESS`, `EXPO_PUBLIC_PRIVACY_EMAIL`
+     and `EXPO_PUBLIC_LEGAL_VAT`: the company name, registered address, privacy
+     contact and 11-digit VAT number shown on the privacy, terms and support pages.
+     They are kept here rather than in the public repository. Publishing stops if
+     one is missing.
 
    Existing explicit privacy/support/account-request URLs are still supported;
    otherwise the app uses its built-in pages on `EXPO_PUBLIC_APP_URL`.
