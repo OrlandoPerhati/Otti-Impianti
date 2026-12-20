@@ -11,6 +11,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Card, Header, Pill, Screen } from '@/components/ui';
 import { useTheme, makeThemedStyles, ThemeColors } from '@/theme';
 import { useLanguage } from '@/context/LanguageContext';
+import { errorMessage } from '@/lib/errorMessages';
 import { fetchJobSites } from '@/lib/data';
 import { JobSite } from '@/types';
 import { router, useFocusEffect } from 'expo-router';
@@ -58,7 +59,7 @@ export default function CantieriScreen() {
       setError(null);
       setSites(await fetchJobSites());
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('live.loadError'));
+      setError(errorMessage(e, t, t('live.loadError')));
     }
   }, [t]);
 

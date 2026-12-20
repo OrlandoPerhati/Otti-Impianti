@@ -14,6 +14,7 @@ import {
   SecondaryButton,
 } from "@/components/ui";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage } from "@/lib/errorMessages";
 import {
   assignWorkerToJobSite,
   fetchJobSiteManagement,
@@ -126,7 +127,7 @@ export default function ManageJobSiteScreen() {
       setNotes(next.site.notes || "");
       setStatus(next.site.status);
     } catch (e) {
-      Alert.alert(labels.error, e instanceof Error ? e.message : labels.error);
+      Alert.alert(labels.error, errorMessage(e, t, labels.error));
     }
   }, [id, labels.error]);
 
@@ -180,7 +181,7 @@ export default function ManageJobSiteScreen() {
         router.replace({ pathname: "/(admin)/cantiere/[id]", params: { id } });
       }
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : (e as { message?: string })?.message || labels.error);
+      setSaveError(errorMessage(e, t, labels.error));
     } finally {
       setSaving(false);
     }
@@ -194,7 +195,7 @@ export default function ManageJobSiteScreen() {
       await assignWorkerToJobSite(id, workerId);
       await load();
     } catch (e) {
-      Alert.alert(labels.error, e instanceof Error ? e.message : labels.error);
+      Alert.alert(labels.error, errorMessage(e, t, labels.error));
     } finally {
       setBusyWorkerId(null);
     }
@@ -208,7 +209,7 @@ export default function ManageJobSiteScreen() {
       await removeWorkerFromJobSite(id, workerId);
       await load();
     } catch (e) {
-      Alert.alert(labels.error, e instanceof Error ? e.message : labels.error);
+      Alert.alert(labels.error, errorMessage(e, t, labels.error));
     } finally {
       setBusyWorkerId(null);
     }

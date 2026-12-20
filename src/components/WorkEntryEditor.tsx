@@ -11,7 +11,8 @@ import { Card, Field, PrimaryButton, Screen, SecondaryButton } from "./ui";
 import { ReportPhoto } from "./ReportPhoto";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
-import { fetchJobSites, readableSupabaseError } from "@/lib/data";
+import { fetchJobSites } from "@/lib/data";
+import { errorMessage, TranslatedError } from "@/lib/errorMessages";
 import {
   getEntry,
   listEntries,
@@ -38,7 +39,7 @@ export function WorkEntryEditor({
   const { colors } = useTheme();
 
   const { user } = useAuth();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const it = language === "it";
   const today = useBusinessDate();
   const draftKey = `otti-work-entry-${user?.id}`;
@@ -107,9 +108,11 @@ export function WorkEntryEditor({
       setSites(await fetchJobSites());
       setSiteError("");
     } catch (e) {
-      setSiteError(readableSupabaseError(e, "Sites could not load"));
+      setSiteError(
+        errorMessage(e, t, it ? "Impossibile caricare i cantieri." : "Could not load job sites."),
+      );
     }
-  }, []);
+  }, [it, t]);
   useEffect(() => {
     void refreshSites();
   }, [refreshSites]);
@@ -129,7 +132,10 @@ export function WorkEntryEditor({
         }
       })
       .catch((e) => {
-        if (alive) setError(readableSupabaseError(e, "Report could not load"));
+        if (alive)
+          setError(
+            errorMessage(e, t, it ? "Impossibile caricare il report." : "Could not load the report."),
+          );
       });
     return () => {
       alive = false;
@@ -143,9 +149,15 @@ export function WorkEntryEditor({
       );
       setHistoryError("");
     } catch (e) {
-      setHistoryError(readableSupabaseError(e, "History could not load"));
+      setHistoryError(
+        errorMessage(
+          e,
+          t,
+          it ? "Impossibile caricare le attività del giorno." : "Could not load the day's entries.",
+        ),
+      );
     }
-  }, [user?.id, entry.worker_id, entry.work_date]);
+  }, [user?.id, entry.worker_id, entry.work_date, it, t]);
   useFocusEffect(
     useCallback(() => {
       void refreshDay();
@@ -156,7 +168,7 @@ export function WorkEntryEditor({
       if (camera) {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted)
-          throw new Error(
+          throw new TranslatedError(
             it ? "Consenti l’accesso alla fotocamera." : "Allow camera access.",
           );
       }
@@ -182,7 +194,7 @@ export function WorkEntryEditor({
           })),
         ]);
     } catch (e) {
-      setError(readableSupabaseError(e, "Photo failed"));
+      setError(errorMessage(e, t, it ? "Impossibile aggiungere la foto." : "Could not add the photo."));
     }
   }
   async function save(submit: boolean, approve = false) {
@@ -198,7 +210,7 @@ export function WorkEntryEditor({
         !/^\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?$/.test(entry.end_time) ||
         !Number.isFinite(entry.break_minutes)
       )
-        throw new Error(
+        throw new TranslatedError(
           it
             ? "Controlla data, orari e pausa."
             : "Check date, hours and break.",
@@ -215,11 +227,11 @@ export function WorkEntryEditor({
       saved = await getEntry(saved.id);
       setEntry(saved);
       if (failures.length)
-        throw new Error(
+        throw new TranslatedError(
           (it
             ? "Report salvato. Riprova le foto mancanti prima di inviare. "
             : "Report saved. Retry the remaining photos before submitting. ") +
-            failures[0].message,
+            errorMessage(failures[0].error, t, t("errors.photoUpload")),
         );
       if (submit && !admin) {
         saved = await saveEntry(saved, true);
@@ -247,12 +259,7 @@ export function WorkEntryEditor({
       setExistingPhotos((await fetchReportDetail(saved.id)).photos);
       await refreshDay();
     } catch (e) {
-      setError(
-        readableSupabaseError(
-          e,
-          it ? "Impossibile salvare." : "Could not save.",
-        ),
-      );
+      setError(errorMessage(e, t, it ? "Impossibile salvare." : "Could not save."));
     } finally {
       setBusy(false);
       lock.current = false;
@@ -314,7 +321,13 @@ export function WorkEntryEditor({
                     setEntry(await getEntry(entry.id));
                     setError("");
                   } catch (e) {
-                    setError(readableSupabaseError(e, "Reload failed"));
+                    setError(
+                      errorMessage(
+                        e,
+                        t,
+                        it ? "Impossibile ricaricare il report." : "Could not reload the report.",
+                      ),
+                    );
                   }
                 }}
               />

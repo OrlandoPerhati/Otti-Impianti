@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { View, Pressable } from "react-native";
 import { AppText as Text } from "@/components/AppText";
 import { Card, Field, PrimaryButton, SecondaryButton } from "./ui";
-import { fetchInventory, readableSupabaseError } from "@/lib/data";
+import { fetchInventory } from "@/lib/data";
+import { errorMessage } from "@/lib/errorMessages";
 import { getEntry, MaterialLine, WorkEntry } from "@/lib/workEntries";
 import { supabase } from "@/lib/supabase";
 import { InventoryItem } from "@/types";
@@ -17,7 +18,7 @@ export function MaterialReview({
 }) {
   const { colors } = useTheme();
 
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const it = language === "it";
   const [entry, setEntry] = useState<WorkEntry | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -42,7 +43,13 @@ export function MaterialReview({
       setLines(l);
       setError("");
     } catch (e) {
-      setError(readableSupabaseError(e, "Could not load material review"));
+      setError(
+        errorMessage(
+          e,
+          t,
+          it ? "Impossibile caricare la verifica dei materiali." : "Could not load the material check.",
+        ),
+      );
     }
   }
   useEffect(() => {
@@ -50,7 +57,9 @@ export function MaterialReview({
     fetchInventory()
       .then(setItems)
       .catch((e) =>
-        setError(readableSupabaseError(e, "Inventory unavailable")),
+        setError(
+          errorMessage(e, t, it ? "Magazzino non disponibile." : "Inventory unavailable."),
+        ),
       );
   }, [id]);
   const labels: Record<MaterialLine["kind"], string> = {
@@ -78,7 +87,7 @@ export function MaterialReview({
       await load();
       onSaved();
     } catch (e) {
-      setError(readableSupabaseError(e, "Could not save"));
+      setError(errorMessage(e, t, t("errors.saveFailed")));
     } finally {
       setBusy(false);
     }

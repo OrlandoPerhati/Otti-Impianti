@@ -8,6 +8,7 @@ import { Card, Field, Header, Pill, PrimaryButton, Screen, SecondaryButton } fro
 import { LevelChoices } from "./EmploymentLevel";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage } from "@/lib/errorMessages";
 import { useTheme } from "@/theme";
 import { AccountDetails, fetchAccountDetails, normalizeAccountInput, saveAccountDetails, changeOtherAccountEmail } from "@/lib/accountProfiles";
 import { requestOwnEmailChange } from "@/lib/accountEmail";
@@ -33,7 +34,7 @@ export function EditAccountScreen() {
     void fetchAccountDetails(targetId, user).then(value => {
       if (!mounted || sequence !== request.current) return;
       setDetails(value); setFullName(value.fullName); setPhone(value.phone); setEmail(value.email); setLevel(value.employmentLevel);
-    }).catch(e => {if (mounted && sequence === request.current) setError(e.message || (it ? "Caricamento non riuscito." : "Could not load account."));})
+    }).catch(e => {if (mounted && sequence === request.current) setError(errorMessage(e, t, it ? "Caricamento non riuscito." : "Could not load account."));})
       .finally(() => {if (mounted && sequence === request.current) setLoading(false);});
     return () => {mounted = false;};
   }, [targetId, user?.id, user?.role, allowed, attempt, it]);
@@ -68,7 +69,7 @@ export function EditAccountScreen() {
         else router.replace(user.role === "worker" ? "/(worker)/(tabs)/profile" : "/(admin)/(tabs)/profile");
       }
     } catch (e) {
-      const message = e instanceof Error ? e.message : (it ? "Salvataggio non riuscito." : "Could not save changes.");
+      const message = errorMessage(e, t, (it ? "Salvataggio non riuscito." : "Could not save changes."));
       setError(saved ? `${changingEmail
         ? (it ? "Nome e telefono salvati. Impossibile completare il cambio email:" : "Name and phone saved. Could not complete the email change:")
         : (it ? "Dati salvati. Impossibile aggiornare la schermata:" : "Details saved. Could not refresh the account:")} ${message}` : message);

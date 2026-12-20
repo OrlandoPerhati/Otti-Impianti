@@ -1,5 +1,6 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import { TranslatedError } from "./errorMessages";
 const ID = "otti-daily-report-reminder";
 export async function reminderEnabled() {
   return (await Notifications.getAllScheduledNotificationsAsync()).some(
@@ -14,7 +15,7 @@ export async function enableReminder(it: boolean) {
     });
   const p = await Notifications.requestPermissionsAsync();
   if (!p.granted)
-    throw new Error(
+    throw new TranslatedError(
       it
         ? "Consenti le notifiche nelle impostazioni del telefono."
         : "Allow notifications in your phone settings.",

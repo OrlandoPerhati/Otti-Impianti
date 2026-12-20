@@ -5,6 +5,7 @@ import { AppText as Text } from "@/components/AppText";
 import { router, useFocusEffect } from "expo-router";
 import { Card, Screen } from "@/components/ui";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage } from "@/lib/errorMessages";
 import { activityActionLabel, activityEntityLabel } from "@/i18n";
 import { ActivityEntry, fetchActivityLog } from "@/lib/activity";
 import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
@@ -34,7 +35,7 @@ export default function ActivityScreen() {
       setItems(previous => offset ? [...previous, ...next] : next);
       setMore(next.length === PAGE_SIZE);
     } catch (e) {
-      if (token === request.current) setError(e instanceof Error ? e.message : "");
+      if (token === request.current) setError(errorMessage(e, t, ""));
     } finally {
       if (token === request.current) setLoading(false);
     }

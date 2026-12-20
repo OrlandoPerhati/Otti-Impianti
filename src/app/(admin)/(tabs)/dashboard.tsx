@@ -15,6 +15,7 @@ import { useBusinessDate } from "@/hooks/useBusinessDate";
 import { formatDate } from "@/lib/date";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage } from "@/lib/errorMessages";
 import { DashboardMetrics, fetchDashboardMetrics, fetchJobSites } from "@/lib/data";
 import { demoMode } from "@/lib/supabase";
 import { JobSite } from "@/types";
@@ -67,7 +68,7 @@ export default function AdminDashboard() {
       setMetrics(nextMetrics); setSites(nextSites); setReports(nextReports);
       setLoaded(true); setError("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("live.loadError"));
+      setError(errorMessage(e, t, t("live.loadError")));
     }
   }, [t]);
   useEffect(() => { void load(); }, [load, businessDate]);
@@ -85,7 +86,7 @@ export default function AdminDashboard() {
       setPendingDelete(null);
       await load();
     } catch (e) {
-      setDeleteError(e instanceof Error ? e.message : (it ? "Eliminazione non riuscita." : "Could not delete report."));
+      setDeleteError(errorMessage(e, t, (it ? "Eliminazione non riuscita." : "Could not delete report.")));
     } finally { setDeleting(false); }
   }
   const activeSites = sites.filter(site => site.status === "active");

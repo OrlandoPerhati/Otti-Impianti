@@ -7,6 +7,7 @@ import { Card, Field, Header, Pill, Screen, SecondaryButton } from "@/components
 import { HoverableRow } from "@/components/HoverableRow";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage } from "@/lib/errorMessages";
 import { useTheme } from "@/theme";
 import { AccountDetails, fetchCompanyAccounts } from "@/lib/accountProfiles";
 
@@ -18,7 +19,7 @@ export default function CompanyAccounts() {
     if (!user || user.role !== "admin") return;
     const sequence = ++request.current; setLoading(true); setError("");
     try {const rows = await fetchCompanyAccounts(user); if (sequence === request.current) setAccounts(rows);}
-    catch (e) {if (sequence === request.current) setError(e instanceof Error ? e.message : (it ? "Caricamento non riuscito." : "Could not load accounts."));}
+    catch (e) {if (sequence === request.current) setError(errorMessage(e, t, (it ? "Caricamento non riuscito." : "Could not load accounts.")));}
     finally {if (sequence === request.current) setLoading(false);}
   }, [user?.id, user?.role, it]);
   useFocusEffect(useCallback(() => {void load(); return () => {request.current++;};}, [load]));

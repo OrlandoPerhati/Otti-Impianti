@@ -10,6 +10,7 @@ import { AppText as Text } from "@/components/AppText";
 import { router, useLocalSearchParams } from "expo-router";
 import { Card, DangerButton, Pill, Screen, SecondaryButton } from "@/components/ui";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage } from "@/lib/errorMessages";
 import { useAuth } from "@/context/AuthContext";
 import {
   AdminWorkerSummary,
@@ -71,7 +72,7 @@ export default function GlobalWorkerProfileScreen() {
     try {
       setWorker(await fetchAdminWorkerSummary(workerId));
     } catch (e) {
-      Alert.alert(labels.error, e instanceof Error ? e.message : labels.error);
+      Alert.alert(labels.error, errorMessage(e, t, labels.error));
     }
   }, [workerId, labels.error]);
   useEffect(() => {
@@ -91,7 +92,7 @@ export default function GlobalWorkerProfileScreen() {
       setConfirmDelete(false);
       await load();
     } catch (e) {
-      setDeleteError(e instanceof Error ? e.message : labels.error);
+      setDeleteError(errorMessage(e, t, labels.error));
       await load();
     } finally {
       setDeleting(false);
@@ -106,7 +107,7 @@ export default function GlobalWorkerProfileScreen() {
       );
       await load();
     } catch (e) {
-      Alert.alert(labels.error, e instanceof Error ? e.message : labels.error);
+      Alert.alert(labels.error, errorMessage(e, t, labels.error));
     }
   }
 

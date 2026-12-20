@@ -12,6 +12,7 @@ import { useBusinessDate } from "@/hooks/useBusinessDate";
 import { formatDate } from "@/lib/date";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage } from "@/lib/errorMessages";
 import { fetchWorkerHome, WorkerHomeData } from "@/lib/data";
 import { demoMode } from "@/lib/supabase";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
@@ -55,7 +56,7 @@ export default function WorkerHome() {
       setError(null);
       setData(await fetchWorkerHome(user.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("live.loadError"));
+      setError(errorMessage(e, t, t("live.loadError")));
     }
   }, [user, t]);
 

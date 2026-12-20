@@ -3,13 +3,14 @@ import { Platform } from "react-native";
 import { AppText as Text } from "@/components/AppText";
 import { Card, SecondaryButton } from "./ui";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage } from "@/lib/errorMessages";
 import {
   reminderEnabled,
   enableReminder,
   disableReminder,
 } from "@/lib/reminders";
 export function ReminderSettings() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const it = language === "it";
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState("");
@@ -25,7 +26,13 @@ export function ReminderSettings() {
       setEnabled(!enabled);
       setMessage("");
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : String(e));
+      setMessage(
+        errorMessage(
+          e,
+          t,
+          it ? "Impossibile modificare il promemoria." : "Could not change the reminder.",
+        ),
+      );
     }
   }
   return (

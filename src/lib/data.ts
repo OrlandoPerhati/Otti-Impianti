@@ -96,37 +96,6 @@ function calculateHours(start: string, end: string, breakMinutes = 0) {
   return Math.max(0, total / 60);
 }
 
-export function readableSupabaseError(error: unknown, fallback: string) {
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-
-  if (error && typeof error === "object") {
-    const candidate = error as {
-      message?: unknown;
-      details?: unknown;
-      hint?: unknown;
-      code?: unknown;
-    };
-
-    const parts = [
-      typeof candidate.message === "string" ? candidate.message : null,
-      typeof candidate.details === "string" ? candidate.details : null,
-      typeof candidate.hint === "string" ? candidate.hint : null,
-    ].filter(Boolean);
-
-    if (parts.length) {
-      return parts.join("\n");
-    }
-  }
-
-  if (typeof error === "string" && error.trim()) {
-    return error;
-  }
-
-  return fallback;
-}
-
 export async function fetchJobSites(): Promise<JobSite[]> {
   if (demoMode) return demoJobSites;
 

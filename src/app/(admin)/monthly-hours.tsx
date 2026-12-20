@@ -6,6 +6,7 @@ import { AppText as Text } from "@/components/AppText";
 import { router, useFocusEffect } from "expo-router";
 import { Card, Header, Screen } from "@/components/ui";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage } from "@/lib/errorMessages";
 import { fetchWorkers } from "@/lib/data";
 import { fetchAllReports } from "@/lib/reports";
 import { businessDateISO, formatDate } from "@/lib/date";
@@ -33,7 +34,7 @@ export default function MonthlyHours() {
     })]).then(([workers, entries]) => {
       if (active) setRows(monthlyRows(workers, entries));
     }).catch(e => {
-      if (active) setError(e.message || t("live.loadError"));
+      if (active) setError(errorMessage(e, t, t("live.loadError")));
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [month, reload, t]));

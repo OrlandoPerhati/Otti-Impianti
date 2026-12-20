@@ -12,6 +12,7 @@ import {
   Screen
 } from '@/components/ui';
 import { useLanguage } from '@/context/LanguageContext';
+import { errorMessage } from '@/lib/errorMessages';
 import {
   createJobSite,
   ManagedJobStatus
@@ -26,7 +27,7 @@ function isDate(value: string) {
 export default function NewJobSiteScreen() {
   const styles = useStyles();
 
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
 
   const labels =
     language === 'it'
@@ -113,7 +114,7 @@ export default function NewJobSiteScreen() {
     } catch (e) {
       Alert.alert(
         labels.error,
-        e instanceof Error ? e.message : labels.error
+        errorMessage(e, t, labels.error)
       );
     } finally {
       setSaving(false);

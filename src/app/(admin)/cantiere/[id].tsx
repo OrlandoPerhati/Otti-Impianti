@@ -10,6 +10,7 @@ import { Card, MetricCard, Pill, Screen } from '@/components/ui';
 import { useTheme, makeThemedStyles, ThemeColors } from '@/theme';
 import { formatDate } from '@/lib/date';
 import { useLanguage } from '@/context/LanguageContext';
+import { errorMessage } from '@/lib/errorMessages';
 import { fetchJobSiteDetail, JobSiteDetail } from '@/lib/data';
 
 type TabKey = 'overview' | 'workers' | 'hours' | 'materials' | 'reports' | 'photos' | 'costs';
@@ -49,7 +50,7 @@ export default function JobSiteDetailScreen() {
       setError(null);
       setDetail(await fetchJobSiteDetail(id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('live.loadError'));
+      setError(errorMessage(e, t, t('live.loadError')));
     } finally {
       setLoading(false);
     }

@@ -7,6 +7,7 @@ import { AppText as Text } from "@/components/AppText";
 import { router, useLocalSearchParams } from 'expo-router';
 import { Card, Pill, Screen } from '@/components/ui';
 import { useLanguage } from '@/context/LanguageContext';
+import { errorMessage } from '@/lib/errorMessages';
 import {
   fetchJobSiteWorkerDetail,
   JobSiteWorkerDetail,
@@ -76,7 +77,7 @@ export default function WorkerJobSiteDetailScreen() {
       setError(null);
       setDetail(await fetchJobSiteWorkerDetail(workerId, jobSiteId));
     } catch (e) {
-      setError(e instanceof Error ? e.message : labels.loadError);
+      setError(errorMessage(e, t, labels.loadError));
     } finally {
       setLoading(false);
     }

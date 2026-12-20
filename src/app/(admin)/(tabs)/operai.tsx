@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { Card, Header, Screen } from '@/components/ui';
 import { useTheme, makeThemedStyles, ThemeColors } from '@/theme';
 import { useLanguage } from '@/context/LanguageContext';
+import { errorMessage } from '@/lib/errorMessages';
 import { fetchWorkers } from '@/lib/data';
 import { Worker } from '@/types';
 import { employmentLevelLabel } from '@/i18n';
@@ -22,7 +23,7 @@ export default function WorkersScreen() {
 
   const load = useCallback(async () => {
     try { setError(null); setWorkers(await fetchWorkers()); }
-    catch (e) { setError(e instanceof Error ? e.message : t('live.loadError')); }
+    catch (e) { setError(errorMessage(e, t, t('live.loadError'))); }
   }, [t]);
 
   useEffect(() => { load(); }, [load]);

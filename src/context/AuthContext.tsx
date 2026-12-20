@@ -14,6 +14,7 @@ import { waitForSocialExchange } from "@/lib/socialAuth";
 import { waitForEmailExchange } from "@/lib/accountEmail";
 import { previewAccount } from "@/lib/accountProfiles";
 import { authErrorMessage } from "@/lib/authErrors";
+import { errorMessage, isConnectionError, TranslatedError } from "@/lib/errorMessages";
 
 type AuthContextValue = {
   user: AppUser | null;
@@ -44,11 +45,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
       .single();
 
     if (profileError || !data) {
-      throw new Error(t("login.profileMissing"));
+      // No signal is not a missing profile: say what really happened.
+      if (profileError && isConnectionError(profileError)) throw profileError;
+      throw new TranslatedError(t("login.profileMissing"));
     }
 
     if (!data.active) {
-      throw new Error(t("login.companyAccessRequired"));
+      throw new TranslatedError(t("login.companyAccessRequired"));
     }
 
     return {
@@ -93,7 +96,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         } catch (e) {
           if (mounted && request === generation) {
             setUser(null);
-            setError(e instanceof Error ? e.message : t("login.invalidProfile"));
+            setError(errorMessage(e, t, t("login.invalidProfile")));
             await supabase.auth.signOut({scope: "local"});
           }
         } finally {
@@ -159,7 +162,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     } catch (e) {
       setUser(null);
       await supabase.auth.signOut({scope: "local"});
-      setError(e instanceof Error ? e.message : t("login.invalidProfile"));
+      setError(errorMessage(e, t, t("login.invalidProfile")));
       setLoading(false);
       return false;
     }
@@ -172,14 +175,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
     if (!supabaseConfigured) return;
     const { data, error: identityError } = await supabase.auth.getUser();
-    if (identityError || !data.user) { setUser(null); throw new Error(t("login.authError")); }
+    if (identityError || !data.user) {
+      setUser(null);
+      throw identityError && isConnectionError(identityError) ? identityError : new TranslatedError(t("login.authError"));
+    }
     try {
       const profile = await loadProfile(data.user.id, data.user.email || "");
       setUser(profile);
       setError(null);
     } catch (e) {
       setUser(null);
-      setError(e instanceof Error ? e.message : t("login.invalidProfile"));
+      setError(errorMessage(e, t, t("login.invalidProfile")));
       await supabase.auth.signOut({scope: "local"});
       throw e;
     }

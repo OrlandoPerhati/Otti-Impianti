@@ -33,7 +33,8 @@ export async function uploadReportPhotos(input: {
   workerId: string;
   photos: LocalReportPhoto[];
 }) {
-  const failures: Array<{ photo: LocalReportPhoto; message: string }> = [];
+  // error is the original problem; the screen words it in the user's language.
+  const failures: Array<{ photo: LocalReportPhoto; error: unknown }> = [];
 
   // New reports only upload after-work photos. Multiple photos are allowed.
   const afterPhotos = input.photos.filter(
@@ -83,7 +84,7 @@ export async function uploadReportPhotos(input: {
         } catch { /* Keep the original failure available for retry. */ }
       }
 
-      failures.push({ photo, message: e instanceof Error ? e.message : 'Photo upload failed' });
+      failures.push({ photo, error: e });
     }
   }
 

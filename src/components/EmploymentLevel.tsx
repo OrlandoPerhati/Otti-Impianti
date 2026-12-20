@@ -4,6 +4,7 @@ import { AppText as Text } from "@/components/AppText";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage } from "@/lib/errorMessages";
 import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
 import { Card } from "./ui";
 import { employmentLevelLabel } from "@/i18n";
@@ -63,7 +64,7 @@ export function EmploymentLevel({ workerId }: { workerId: string }) {
       .eq("id", workerId)
       .single()
       .then(({ data, error }) => {
-        if (error) setError(error.message);
+        if (error) setError(errorMessage(error, t, t("live.loadError")));
         else setValue(data.employment_level);
       });
   }, [workerId]);
@@ -72,7 +73,7 @@ export function EmploymentLevel({ workerId }: { workerId: string }) {
       p_worker_id: workerId,
       p_level: v,
     });
-    if (error) setError(error.message);
+    if (error) setError(errorMessage(error, t, t("errors.saveFailed")));
     else {
       setValue(v);
       setError("");

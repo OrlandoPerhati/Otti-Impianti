@@ -8,6 +8,7 @@ import { AppText as Text } from "@/components/AppText";
 import { router } from "expo-router";
 import { Card, Field, PasswordField, PrimaryButton, Screen } from "@/components/ui";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage as describeError } from "@/lib/errorMessages";
 import { fetchJobSites } from "@/lib/data";
 import { inviteWorker } from "@/lib/adminWorkers";
 import { JobSite } from "@/types";
@@ -16,7 +17,7 @@ import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
 export default function NewWorkerScreen() {
   const styles = useStyles();
 
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -129,7 +130,7 @@ export default function NewWorkerScreen() {
       setTemporaryPassword("");
       setShowSuccess(true);
     } catch (e) {
-      setErrorMessage(e instanceof Error ? e.message : labels.error);
+      setErrorMessage(describeError(e, t, labels.error));
     } finally {
       requestInFlight.current = false;
       setSaving(false);

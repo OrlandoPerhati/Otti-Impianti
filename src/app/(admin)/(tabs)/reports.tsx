@@ -7,6 +7,7 @@ import { AppText as Text } from "@/components/AppText";
 import { useFocusEffect, router } from "expo-router";
 import { Card, Header, Pill, Screen } from "@/components/ui";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage } from "@/lib/errorMessages";
 import {
   deleteDailyReport,
   fetchAllReports,
@@ -114,7 +115,7 @@ export default function AdminReportsScreen() {
       setReports(nextReports);
       setJobSites(nextJobSites);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("live.loadError"));
+      setError(errorMessage(e, t, t("live.loadError")));
     }
   }, [t]);
 
@@ -198,7 +199,7 @@ export default function AdminReportsScreen() {
             } catch (e) {
               Alert.alert(
                 labels.deleteError,
-                e instanceof Error ? e.message : labels.deleteError,
+                errorMessage(e, t, labels.deleteError),
               );
             }
           },

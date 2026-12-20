@@ -6,6 +6,7 @@ import { AppText as Text } from "@/components/AppText";
 import { router, useLocalSearchParams } from "expo-router";
 import { Card, Pill, Screen, SecondaryButton } from "@/components/ui";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage } from "@/lib/errorMessages";
 import { fetchReportDetail, ReportDetail } from "@/lib/reports";
 import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
 import { formatDate } from "@/lib/date";
@@ -46,7 +47,7 @@ export default function WorkerReportDetail() {
       setError(null);
       setReport(await fetchReportDetail(id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error");
+      setError(errorMessage(e, t, t("live.loadError")));
     }
   }, [id]);
   useEffect(() => {

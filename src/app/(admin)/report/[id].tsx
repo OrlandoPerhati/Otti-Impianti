@@ -16,6 +16,7 @@ import {
   SecondaryButton,
 } from "@/components/ui";
 import { useLanguage } from "@/context/LanguageContext";
+import { errorMessage } from "@/lib/errorMessages";
 import { approveDailyReport, rejectDailyReport } from "@/lib/data";
 import {
   deleteDailyReport,
@@ -124,7 +125,7 @@ export default function ReportDetailScreen() {
       setError(null);
       setReport(await fetchReportDetail(id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : labels.loadError);
+      setError(errorMessage(e, t, labels.loadError));
     } finally {
       setLoading(false);
     }
@@ -150,9 +151,7 @@ export default function ReportDetailScreen() {
       setActionFeedback(labels.approvedTitle);
     } catch (e) {
       setActionFeedback(
-        e instanceof Error
-          ? e.message
-          : String((e as any)?.message || t("live.loadError")),
+        errorMessage(e, t, t("errors.actionFailed")),
       );
     } finally {
       setBusy(false);
@@ -169,9 +168,7 @@ export default function ReportDetailScreen() {
       setActionFeedback(labels.rejectedBody);
     } catch (e) {
       setActionFeedback(
-        e instanceof Error
-          ? e.message
-          : String((e as any)?.message || t("live.loadError")),
+        errorMessage(e, t, t("errors.actionFailed")),
       );
     } finally {
       setBusy(false);
@@ -197,7 +194,7 @@ export default function ReportDetailScreen() {
           } catch (e) {
             Alert.alert(
               labels.deleteError,
-              e instanceof Error ? e.message : labels.deleteError,
+              errorMessage(e, t, labels.deleteError),
             );
             setBusy(false);
           }
