@@ -57,14 +57,31 @@ test('arguments are restricted before constructing the EAS environment command',
   assert.equal(parseOptions(['--with-eas-env','all','--environment','preview','--staging']).staging,true);
   for(const args of [['all','--environment','preview;echo bad'],['web;echo bad'],['all','--unknown'],['--with-eas-env','all','--dry-run']]) assert.throws(()=>parseOptions(args));
 });
-test('the web release manifest cannot be emitted for a missing export', () => {
+test('the web release manifest needs an export whose code carries the same release number', () => {
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'otti-release-'));
   try {
     assert.throws(()=>writeManifest(dir,'release-test-123'),/index.html/);
     fs.writeFileSync(path.join(dir,'index.html'),'<!doctype html>');
+    assert.throws(()=>writeManifest(dir,'release-test-123'),/does not carry release release-test-123/);
+    const scripts=path.join(dir,'_expo','static','js','web');
+    fs.mkdirSync(scripts,{recursive:true});
+    // A cached build kept the previous release's number: refuse, and write no manifest.
+    fs.writeFileSync(path.join(scripts,'entry-abc.js'),'var releaseId="release-test-099";');
+    assert.throws(()=>writeManifest(dir,'release-test-123'),/Update ready/);
+    assert.equal(fs.existsSync(path.join(dir,'version.json')),false);
+    fs.writeFileSync(path.join(scripts,'entry-abc.js'),'var releaseId="release-test-123";');
     writeManifest(dir,'release-test-123');
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir,'version.json'))),{schemaVersion:1,releaseId:'release-test-123'});
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('every export rebuilds from scratch and is checked before the first upload', () => {
+  // Without --clear, Metro reused a cached file with the previous release's number.
+  for (const mode of ['all','web','app']) {
+    const plan=releasePlan({mode,environment:'preview'},'release-test-123');
+    for (const step of plan.filter(s=>s.kind==='export')) assert.ok(step.args.includes('--clear'),`${mode}: ${step.args.join(' ')}`);
+    const manifest=plan.findIndex(s=>s.kind==='manifest'), upload=plan.findIndex(s=>s.kind==='eas');
+    if (mode!=='app') assert.ok(manifest>=0&&manifest<upload,`${mode}: the release number is checked before uploading`);
+  }
 });
 test('native configuration uses the existing Expo project and fails closed on runtime incompatibility', () => {
   const config=require('../app.json').expo;

@@ -54,8 +54,11 @@ function releasePlan({mode, environment, staging = false}, releaseId) {
   const steps = [];
   // All requested exports must succeed before the first upload. Never reuse an
   // earlier build directory when exporting or validation fails.
-  if (mode !== 'app') steps.push({kind:'export', args:['export', '--platform', 'web', '--output-dir', 'release-web']});
-  if (mode !== 'web') steps.push({kind:'export', args:['export', '--platform', 'ios', '--platform', 'android', '--dump-assetmap', '--output-dir', 'release-native']});
+  // --clear: Metro reuses its cached build of unchanged files together with the
+  // EXPO_PUBLIC values baked into them, so a release could carry the previous
+  // release's number (21 Dec 2026: every open tab kept showing "Update ready").
+  if (mode !== 'app') steps.push({kind:'export', args:['export', '--platform', 'web', '--output-dir', 'release-web', '--clear']});
+  if (mode !== 'web') steps.push({kind:'export', args:['export', '--platform', 'ios', '--platform', 'android', '--dump-assetmap', '--output-dir', 'release-native', '--clear']});
   if (mode !== 'app') steps.push({kind:'manifest', directory:'release-web', releaseId});
   if (mode !== 'web') steps.push({kind:'eas', args:['update', '--channel', channel, '--environment', environment,
     '--input-dir', 'release-native', '--skip-bundler', '--message', `Otti ${staging ? 'staging' : 'release'} ${releaseId}`, '--non-interactive']});
@@ -83,6 +86,13 @@ function eas(args, env) {
 }
 function writeManifest(directory, releaseId) {
   if (!fs.existsSync(path.join(directory, 'index.html'))) throw new Error('Web export did not produce index.html.');
+  // Open tabs compare the release number built into the code with version.json;
+  // if the two differ, every tab shows "Update ready" again after each reload.
+  const scripts = path.join(directory, '_expo', 'static', 'js', 'web');
+  const code = fs.existsSync(scripts) ? fs.readdirSync(scripts).filter(name => name.endsWith('.js')) : [];
+  if (!code.some(name => fs.readFileSync(path.join(scripts, name), 'utf8').includes(releaseId))) {
+    throw new Error(`The website code does not carry release ${releaseId}, so open tabs would keep showing "Update ready". Nothing was uploaded.`);
+  }
   fs.writeFileSync(path.join(directory, 'version.json'), JSON.stringify({schemaVersion:1, releaseId})+'\n');
 }
 
