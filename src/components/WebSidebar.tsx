@@ -70,6 +70,7 @@ export function WebSidebar({ role }: {role: "admin" | "worker"}) {
       </Pressable>)}
     </View>
     <View style={styles.space} />
+    <View style={styles.divider} />
     <Pressable accessibilityRole="button" accessibilityLabel={t("common.account")} accessibilityState={{selected: pathname === "/profile"}} onPress={() => router.navigate(`/${role === "admin" ? "(admin)" : "(worker)"}/(tabs)/profile` as never)} style={({hovered, pressed}: {hovered?: boolean; pressed: boolean}) => [styles.footer, (hovered || pathname === "/profile") && styles.hover, pressed && styles.pressed, collapsed && {justifyContent:"center",paddingHorizontal:0}]}>
       <View style={styles.avatar}><Text style={styles.initial}>{user?.fullName.slice(0, 1).toUpperCase()}</Text></View>
       {!collapsed && <View style={{flex: 1, minWidth: 0}}>
@@ -93,7 +94,10 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
   label: {fontSize: 13, fontWeight: "500", color: colors.mutedOnBackdrop, flex: 1},
   selectedLabel: {color: colors.linkOnBackdrop, fontWeight: "700"},
   space: {flex: 1, minHeight: 25},
-  footer: {minHeight:64, borderRadius:14, paddingHorizontal:6, flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderColor: "rgba(255,255,255,0.16)", paddingTop: 20},
+  // The line sits outside the account card, so the card's highlight has even space around the avatar.
+  divider: {height: 1, backgroundColor: "rgba(255,255,255,0.16)", marginBottom: 12},
+  // Same height as the menu items; 6 px at the sides keeps the avatar in line with the menu icons.
+  footer: {minHeight: 48, borderRadius: 14, paddingHorizontal: 6, paddingVertical: 7, flexDirection: "row", alignItems: "center", gap: 10},
   avatar: {width: 34, height: 34, borderRadius: 12, backgroundColor: colors.cream, alignItems: "center", justifyContent: "center"},
   initial: {color: colors.onCream, fontWeight: "800"},
   user: {color: colors.onBackdrop, fontSize: 12, fontWeight: "700"},
