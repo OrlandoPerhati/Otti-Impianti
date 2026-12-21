@@ -220,20 +220,21 @@ export default function AdminReportsScreen() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <ScrollView
+        rowRoom
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} />
         }
       >
         <Header title={labels.title} />
-        <HoverableRow accessibilityRole="button" compact style={styles.action} onPress={() => router.push("/(admin)/monthly-hours")}>
+        <HoverableRow accessibilityRole="button" compact bleed style={styles.action} onPress={() => router.push("/(admin)/monthly-hours")}>
           <Text style={styles.link}>{it ? "Ore lavorate" : "Monthly hours"} ›</Text>
         </HoverableRow>
         {pending.length > 0 && <Card>
-          <HoverableRow accessibilityRole="button" accessibilityState={{ expanded: reviewOpen }} onPress={() => setReviewOpen(!reviewOpen)} compact style={styles.action}>
+          <HoverableRow accessibilityRole="button" accessibilityState={{ expanded: reviewOpen }} onPress={() => setReviewOpen(!reviewOpen)} compact bleed style={styles.action}>
             <Text style={styles.link}>{it ? "Materiali da verificare" : "Materials awaiting review"} ({pending.length}) {reviewOpen ? "⌄" : "›"}</Text>
           </HoverableRow>
-          {reviewOpen && pending.map(r => <HoverableRow key={r.id} accessibilityRole="button" compact style={styles.action} onPress={() => openReport(r.id)}>
+          {reviewOpen && pending.map(r => <HoverableRow key={r.id} accessibilityRole="button" compact bleed style={styles.action} onPress={() => openReport(r.id)}>
             <Text>{formatDate(r.workDate)} · {r.workerName} · {r.siteName} ›</Text>
           </HoverableRow>)}
         </Card>}

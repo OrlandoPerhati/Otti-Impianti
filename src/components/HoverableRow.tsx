@@ -1,15 +1,22 @@
 import React, { useState } from "react";
 import { Platform, Pressable, PressableProps, StyleSheet, View } from "react-native";
-import { useTheme, glassStyle, glassHoverStyle } from "@/theme";
+import { useTheme, glassStyle, glassHoverStyle, ROW_BLEED } from "@/theme";
 import { TextTone, useTextTone } from "./AppText";
 import { GlassSheen } from "./Glass";
 import Animated from "react-native-reanimated";
 import { useGlassPress } from "@/hooks/useGlassPress";
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-type Props = PressableProps & { compact?: boolean; surface?: boolean; danger?: boolean };
+type Props = PressableProps & {
+  compact?: boolean; surface?: boolean; danger?: boolean;
+  /** For rows of text with no side padding of their own: the ring moves 12 px
+   * outward instead of covering the first letter and the last arrow, and the
+   * text stays where it was. Needs 12 px of free space around the row: inside a
+   * card there is; at the edge of a page, give its scroll area `rowRoom`. */
+  bleed?: boolean;
+};
 /** Hover, keyboard focus and touch feedback share an unmistakable row boundary. */
-export function HoverableRow({style, compact = false, surface = false, danger = false, onFocus, onBlur, onHoverIn, onHoverOut, children, ...props}: Props) {
+export function HoverableRow({style, compact = false, surface = false, danger = false, bleed = false, onFocus, onBlur, onHoverIn, onHoverOut, children, ...props}: Props) {
   const {colors} = useTheme();
   const parentTone = useTextTone();
   const [hovered, setHovered] = useState(false);
@@ -28,7 +35,9 @@ export function HoverableRow({style, compact = false, surface = false, danger = 
     onHoverIn={e => {setHovered(true); onHoverIn?.(e);}}
     onHoverOut={e => {setHovered(false); onHoverOut?.(e);}}
     style={[
-      {minHeight:48, maxWidth:"100%", minWidth:0, borderWidth:2, borderColor:"transparent", borderRadius:compact?12:23, overflow:"hidden", justifyContent:"center"},
+      {minHeight:48, minWidth:0, borderWidth:2, borderColor:"transparent", borderRadius:compact?12:23, overflow:"hidden", justifyContent:"center"},
+      // A bleed row is wider than its parent by design; a 100% cap would cut one side.
+      bleed ? {paddingHorizontal:ROW_BLEED, marginHorizontal:-ROW_BLEED} : {maxWidth:"100%"},
       surface && glassStyle, glassHoverStyle, resolvedStyle,
       (hovered || focused || state.pressed) && {backgroundColor:danger ? colors.redSoft : filled ? colors.primaryHover : colors.hover, borderColor:danger ? colors.danger : filled ? colors.accent : focused?colors.focus:colors.hoverBorder},
       state.pressed && {opacity:0.88},

@@ -92,7 +92,7 @@ export default function JobSiteDetailScreen() {
   if (!detail) {
     return (
       <Screen onRefresh={refresh} refreshing={refreshing}>
-        <HoverableRow accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
+        <HoverableRow bleed accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
           <Text style={styles.backText}>‹ {t('jobDetail.back')}</Text>
         </HoverableRow>
         <Card><Text style={styles.error}>{error || t('live.loadError')}</Text></Card>
@@ -103,10 +103,11 @@ export default function JobSiteDetailScreen() {
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
       <ScrollView
+        rowRoom
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       >
-        <HoverableRow accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
+        <HoverableRow bleed accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
           <Text style={styles.backText}>‹ {t('jobDetail.back')}</Text>
         </HoverableRow>
 

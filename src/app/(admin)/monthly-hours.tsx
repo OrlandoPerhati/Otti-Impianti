@@ -46,8 +46,8 @@ export default function MonthlyHours() {
   const monthName = new Date(month + "-01T12:00:00Z").toLocaleDateString(it ? "it-IT" : "en-GB",
     { month: "long", year: "numeric", timeZone: "UTC" });
   return <Screen onRefresh={() => setReload(n => n + 1)} refreshing={loading}>
-    <ScrollView contentContainerStyle={s.content}>
-      <HoverableRow accessibilityRole="button" style={s.back} onPress={() => router.replace("/(admin)/(tabs)/dashboard")}><Text style={s.link}>‹ {t("common.home")}</Text></HoverableRow>
+    <ScrollView rowRoom contentContainerStyle={s.content}>
+      <HoverableRow bleed accessibilityRole="button" style={s.back} onPress={() => router.replace("/(admin)/(tabs)/dashboard")}><Text style={s.link}>‹ {t("common.home")}</Text></HoverableRow>
       <Header title={it ? "Ore lavorate" : "Monthly hours"} />
       <View style={s.line}>
         <HoverableRow surface accessibilityRole="button" accessibilityLabel={it ? "Mese precedente" : "Previous month"} style={s.arrow} onPress={() => shift(-1)}><Text style={s.link}>‹</Text></HoverableRow>
@@ -55,18 +55,18 @@ export default function MonthlyHours() {
         <HoverableRow surface accessibilityRole="button" accessibilityLabel={it ? "Mese successivo" : "Next month"} style={s.arrow} onPress={() => shift(1)}><Text style={s.link}>›</Text></HoverableRow>
       </View>
       {loading ? <Text>{it ? "Caricamento…" : "Loading…"}</Text> : error ?
-        <HoverableRow accessibilityRole="button" onPress={() => setReload(n => n + 1)}><Text>{error}</Text><Text style={s.link}>{it ? "Riprova" : "Retry"}</Text></HoverableRow> : <>
+        <HoverableRow bleed accessibilityRole="button" onPress={() => setReload(n => n + 1)}><Text>{error}</Text><Text style={s.link}>{it ? "Riprova" : "Retry"}</Text></HoverableRow> : <>
         <Text style={s.meta}>{it ? "Totale ore di lavoro approvate" : "Total approved working hours"}</Text>
         {!rows.length && <Text>{it ? "Nessun lavoratore." : "No workers."}</Text>}
         {rows.map(w => <Card key={w.id}>
-          <HoverableRow accessibilityRole="button" accessibilityState={{expanded: expanded === w.id}} onPress={() => setExpanded(expanded === w.id ? "" : w.id)}>
+          <HoverableRow bleed accessibilityRole="button" accessibilityState={{expanded: expanded === w.id}} onPress={() => setExpanded(expanded === w.id ? "" : w.id)}>
             <View style={s.line}><Text style={[s.name, {flex:1}]}>{w.name}</Text><Text style={s.link}>{duration(w.approved)} {expanded === w.id ? "⌄" : "›"}</Text></View>
             {w.pending > 0 && <Text style={s.meta}>{it ? "Lavoro da approvare" : "Work awaiting approval"} · {duration(w.pending)}</Text>}
             {w.leave > 0 && <Text style={s.meta}>{it ? "Assenze approvate" : "Approved leave"} · {duration(w.leave)}</Text>}
             {w.pendingLeave > 0 && <Text style={s.meta}>{it ? "Assenze da approvare" : "Leave awaiting approval"} · {duration(w.pendingLeave)}</Text>}
           </HoverableRow>
           {expanded === w.id && (!w.entries.length ? <Text style={s.meta}>{it ? "Nessun report inviato per questo mese." : "No submitted reports this month."}</Text> :
-            w.entries.map(r => <HoverableRow key={r.id} accessibilityRole="button" style={s.entry} onPress={() => router.push({pathname:"/(admin)/report/[id]", params:{id:r.id}})}>
+            w.entries.map(r => <HoverableRow bleed key={r.id} accessibilityRole="button" style={s.entry} onPress={() => router.push({pathname:"/(admin)/report/[id]", params:{id:r.id}})}>
               <Text style={s.name}>{formatDate(r.workDate)} · {["cantiere","intervento"].includes(r.workKind || "cantiere") ? r.siteName : kindLabel(r.workKind || "", it)}</Text>
               <Text>{r.startTime}–{r.endTime} · {it ? "Pausa" : "Break"} {r.breakMinutes} min · {duration(Math.round(r.hours * 60))}</Text>
               {!!r.description && <Text>{r.description}</Text>}

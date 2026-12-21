@@ -111,7 +111,7 @@ export default function AdminDashboard() {
   const number = (value: number) => value.toLocaleString(it ? "it-IT" : "en-GB", {maximumFractionDigits: 1});
   const goReports = () => router.navigate("/(admin)/(tabs)/reports");
   return <Screen onRefresh={refresh} refreshing={refreshing}>
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
+    <ScrollView rowRoom contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
       <View style={[styles.heading, isCompact && styles.headingCompact]}>
         <View style={{flex: 1}}>
@@ -153,13 +153,13 @@ export default function AdminDashboard() {
           <View style={styles.approvalRow}><Text style={styles.approvalValue}>{approvedPercent}%</Text>
             <Text style={styles.approvalText}>{it ? "approvati" : "approved"}</Text></View>
           <View style={styles.progressTrack}><View style={[styles.progressFill, {width: (approvedPercent + "%") as `${number}%`}]} /></View>
-          <HoverableRow accessibilityRole="button" onPress={goReports} style={styles.reviewLine}>
+          <HoverableRow bleed accessibilityRole="button" onPress={goReports} style={styles.reviewLine}>
             <Text style={styles.body}>{it ? "Da approvare" : "Awaiting approval"}</Text><Text style={styles.count}>{submitted} ›</Text>
           </HoverableRow>
-          <HoverableRow accessibilityRole="button" onPress={goReports} style={styles.reviewLine}>
+          <HoverableRow bleed accessibilityRole="button" onPress={goReports} style={styles.reviewLine}>
             <Text style={styles.body}>{it ? "Materiali da verificare" : "Materials to review"}</Text><Text style={styles.count}>{pendingMaterials} ›</Text>
           </HoverableRow>
-          {metrics.lowStockCount > 0 && <HoverableRow accessibilityRole="button" onPress={() => router.navigate("/(admin)/(tabs)/magazzino")} style={styles.stockNotice}>
+          {metrics.lowStockCount > 0 && <HoverableRow bleed accessibilityRole="button" onPress={() => router.navigate("/(admin)/(tabs)/magazzino")} style={styles.stockNotice}>
             <MaterialCommunityIcons name="alert-circle-outline" size={17} color={colors.orange} />
             <Text style={[styles.body, {color: colors.orange}]}>{metrics.lowStockCount} {it ? "articoli sotto scorta" : "low-stock items"} ›</Text>
           </HoverableRow>}
@@ -168,7 +168,7 @@ export default function AdminDashboard() {
       <View style={[styles.columns, !isDesktopWeb && styles.stacked]}>
         <View style={styles.listPanel}>
           <View style={styles.sectionHead}><Text style={styles.sectionTitle}>{t("adminDashboard.activeSites")}</Text>
-            <HoverableRow accessibilityRole="button" onPress={() => router.navigate("/(admin)/(tabs)/cantieri")}><Text style={styles.link}>{t("adminDashboard.viewAll")} ›</Text></HoverableRow></View>
+            <HoverableRow bleed accessibilityRole="button" onPress={() => router.navigate("/(admin)/(tabs)/cantieri")}><Text style={styles.link}>{t("adminDashboard.viewAll")} ›</Text></HoverableRow></View>
           {activeSites.slice(0, 3).map(site => <HoverableRow key={site.id} accessibilityRole="button"
             onPress={() => router.push({pathname: "/(admin)/cantiere/[id]", params: {id: site.id}})}
             style={({hovered, pressed}: {hovered?: boolean; pressed: boolean}) => [glassHoverStyle, hovered && !reduced && styles.hover, pressed && styles.pressed]}>
@@ -182,7 +182,7 @@ export default function AdminDashboard() {
         </View>
         <View style={styles.listPanel}>
           <View style={styles.sectionHead}><Text style={styles.sectionTitle}>{t("adminDashboard.recentReports")}</Text>
-            <HoverableRow accessibilityRole="button" onPress={goReports}><Text style={styles.link}>{t("adminDashboard.viewAll")} ›</Text></HoverableRow></View>
+            <HoverableRow bleed accessibilityRole="button" onPress={goReports}><Text style={styles.link}>{t("adminDashboard.viewAll")} ›</Text></HoverableRow></View>
           {reports.slice(0, 3).map(report => <SwipeDeleteRow key={report.id} onDelete={() => {setDeleteError(""); setPendingDelete(report);}}>
             <HoverableRow accessibilityRole="button" onPress={() => router.push({pathname: "/(admin)/report/[id]", params: {id: report.id}})}>
               <Card style={styles.listRow}><View style={{flex: 1, minWidth: 0}}>

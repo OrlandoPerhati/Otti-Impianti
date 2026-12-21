@@ -96,3 +96,6 @@ export const glassStyle: ViewStyle = Platform.OS === "web"
   ? {backdropFilter: "blur(24px) saturate(130%)", WebkitBackdropFilter: "blur(24px) saturate(130%)"} as ViewStyle : {};
 export const glassHoverStyle: ViewStyle = Platform.OS === "web"
   ? {transitionProperty: "background-color, border-color, box-shadow, transform", transitionDuration: "180ms", transitionTimingFunction: "ease-out"} as ViewStyle : {};
+/** Space between the hover/focus ring and the text of a `bleed` row (HoverableRow),
+ * and the matching room a scroll area makes with `rowRoom` (AppScrollView). */
+export const ROW_BLEED = 12;
