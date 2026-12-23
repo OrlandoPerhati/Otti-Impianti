@@ -1,7 +1,9 @@
-import { Redirect, Stack } from 'expo-router';
+import { Redirect, Stack, usePathname } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/context/AuthContext';
+import { LoadingScreen } from '@/components/LoadingScreen';
 import { WebSidebar } from '@/components/WebSidebar';
+import { pageForSide } from '@/lib/navigation';
 import { glassStyle, useTheme, makeThemedStyles, ThemeColors } from '@/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
@@ -9,17 +11,21 @@ import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 export default function WorkerLayout() {
   const styles = useStyles();
 
-  const { user, recoveringPassword } = useAuth();
+  const { user, loading, recoveringPassword } = useAuth();
+  const pathname = usePathname();
   const { isDesktopWeb } = useResponsiveLayout();
   const reduced = useReducedMotion();
 
   if (recoveringPassword) return <Redirect href="/recover-password" />;
+  // After a refresh this page opens before the saved sign-in is read. Without waiting,
+  // everyone looked signed out and ended up on Home.
+  if (loading && !user) return <LoadingScreen />;
 
   if (user?.mustChangePassword) return <Redirect href="/change-password" />;
   if (!user) return <Redirect href="/login" />;
-  if (user.role !== 'worker') return <Redirect href="/" />;
+  if (user.role !== 'worker') return <Redirect href={pageForSide('(admin)', pathname)} />;
 
-  const navigator = (
+  const pages = (
     <Stack
       screenOptions={{
         headerShown: false,
@@ -36,24 +42,20 @@ export default function WorkerLayout() {
     </Stack>
   );
 
-  if (!isDesktopWeb) {
-    return navigator;
-  }
-
+  // Phone and computer widths share one structure. With two, turning a tablet or resizing
+  // the window rebuilt the open page, and photos not sent yet were lost.
   return (
-    <View style={styles.webShell}>
-      
-      <View style={[styles.frame, glassStyle]}>
-      <WebSidebar role="worker" />
-      <View style={styles.webContent}>
-        {navigator}
-      </View>
+    <View style={isDesktopWeb ? styles.webShell : styles.fill}>
+      <View style={isDesktopWeb ? [styles.frame, glassStyle] : styles.fill}>
+        {isDesktopWeb && <WebSidebar role="worker" />}
+        <View style={isDesktopWeb ? styles.webContent : styles.fill}>{pages}</View>
       </View>
     </View>
   );
 }
 
 const useStyles = makeThemedStyles((colors) => StyleSheet.create({
+  fill: { flex: 1, minWidth: 0 },
   webShell: {
     flex: 1,
     padding: 18,

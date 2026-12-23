@@ -3,12 +3,16 @@ import { View, Pressable } from "react-native";
 import { AppText as Text } from "@/components/AppText";
 import { Card, Field, PrimaryButton, SecondaryButton } from "./ui";
 import { fetchInventory } from "@/lib/data";
-import { errorMessage } from "@/lib/errorMessages";
+import { amountFromText } from "@/lib/amount";
+import { errorMessage, TranslatedError } from "@/lib/errorMessages";
 import { getEntry, MaterialLine, WorkEntry } from "@/lib/workEntries";
 import { supabase } from "@/lib/supabase";
 import { InventoryItem } from "@/types";
 import { useLanguage } from "@/context/LanguageContext";
 import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
+/** A line as it is being typed: turned into a number too early, "2," became 2 and "2,5" became 25. */
+type TypedLine = Omit<MaterialLine, "quantity"> & { quantity: string };
+
 export function MaterialReview({
   id,
   onSaved,
@@ -22,7 +26,7 @@ export function MaterialReview({
   const it = language === "it";
   const [entry, setEntry] = useState<WorkEntry | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
-  const [lines, setLines] = useState<MaterialLine[]>([]);
+  const [lines, setLines] = useState<TypedLine[]>([]);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,7 +44,12 @@ export function MaterialReview({
         if (error) throw error;
         l = (data || []).map((r) => ({ ...r, kind: "warehouse" as const }));
       }
-      setLines(l);
+      setLines(
+        l.map((line) => ({
+          ...line,
+          quantity: String(line.quantity).replace(".", it ? "," : "."),
+        })),
+      );
       setError("");
     } catch (e) {
       setError(
@@ -72,11 +81,18 @@ export function MaterialReview({
     if (!entry || busy) return;
     setBusy(true);
     setError("");
+    setFeedback("");
     try {
+      const checked = lines.map((line) => ({
+        ...line,
+        quantity: amountFromText(line.quantity),
+      }));
+      if (checked.some((line) => !line.quantity))
+        throw new TranslatedError(t("errors.quantityFormat"));
       const { error } = await supabase.rpc("review_entry_materials", {
         p_report_id: id,
         p_revision: entry.revision,
-        p_lines: lines,
+        p_lines: checked,
       });
       if (error) throw error;
       setFeedback(
@@ -114,14 +130,6 @@ export function MaterialReview({
           ? "Conferma le quantità totali di questo report. Le modifiche aggiornano solo la differenza. Gli acquisti per il lavoro non modificano il magazzino."
           : "Confirm the total quantities for this report. Changes apply only the difference. Direct job purchases do not change warehouse stock."}
       </Text>
-      {error ? (
-        <Text selectable style={{ color: colors.red }}>
-          {error}
-        </Text>
-      ) : null}
-      {feedback ? (
-        <Text style={{ color: colors.green }}>{feedback}</Text>
-      ) : null}
       <View pointerEvents={busy ? "none" : "auto"} style={{ gap: 12 }}>
         {lines.map((l, i) => (
           <View
@@ -141,14 +149,10 @@ export function MaterialReview({
             <Field
               label={it ? "Quantità" : "Quantity"}
               keyboardType="decimal-pad"
-              value={String(l.quantity)}
+              value={l.quantity}
               onChangeText={(v) =>
                 setLines((old) =>
-                  old.map((x, j) =>
-                    j === i
-                      ? { ...x, quantity: Number(v.replace(",", ".")) }
-                      : x,
-                  ),
+                  old.map((x, j) => (j === i ? { ...x, quantity: v } : x)),
                 )
               }
             />
@@ -206,7 +210,7 @@ export function MaterialReview({
                   onPress={() => {
                     setLines((old) => [
                       ...old,
-                      { item_id: x.id, quantity: 1, kind: "warehouse" },
+                      { item_id: x.id, quantity: "1", kind: "warehouse" },
                     ]);
                     setSearch("");
                   }}
@@ -218,6 +222,15 @@ export function MaterialReview({
             ? "Articolo mancante? Crealo nella sezione Magazzino, poi riapri il report."
             : "Missing item? Create it in Inventory, then reopen this report."}
         </Text>
+        {/* Next to the button: with a few materials the top of this card is out of sight on a phone. */}
+        {error ? (
+          <Text selectable style={{ color: colors.red }}>
+            {error}
+          </Text>
+        ) : null}
+        {feedback ? (
+          <Text style={{ color: colors.green }}>{feedback}</Text>
+        ) : null}
         <PrimaryButton
           label={
             busy

@@ -2,8 +2,10 @@ import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import React, { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "@/components/AppText";
-import { router, useFocusEffect } from "expo-router";
+import { Redirect, router, useFocusEffect } from "expo-router";
+import { goBack } from "@/lib/navigation";
 import { Card, Screen } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { errorMessage } from "@/lib/errorMessages";
 import { activityActionLabel, activityEntityLabel } from "@/i18n";
@@ -17,6 +19,7 @@ export default function ActivityScreen() {
 
   // Every text comes from src/i18n.ts, so the language switch changes the whole screen at once.
   const { language, t } = useLanguage();
+  const { user } = useAuth();
   const [accounts, setAccounts] = useState(false);
   const [items, setItems] = useState<ActivityEntry[]>([]);
   const [loading, setLoading] = useState(false);
@@ -44,9 +47,10 @@ export default function ActivityScreen() {
     void load();
     return () => { request.current++; };
   }, [load]));
+  if (user?.role !== "admin") return <Redirect href="/" />;
   return <Screen onRefresh={() => load()} refreshing={loading}>
     <ScrollView contentContainerStyle={styles.content}>
-      <Pressable accessibilityRole="button" onPress={() => router.back()}><Text style={styles.link}>‹ {t("common.profile")}</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => goBack("/(admin)/(tabs)/profile")}><Text style={styles.link}>‹ {t("common.profile")}</Text></Pressable>
       <Text style={styles.title}>{t("common.activityLog")}</Text>
       <Card style={{padding:5}}><View style={styles.tabs}>
         {[false, true].map(value => <Pressable key={String(value)} accessibilityRole="tab"

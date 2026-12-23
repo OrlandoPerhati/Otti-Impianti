@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { AppText as Text } from "@/components/AppText";
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/lib/navigation';
 import { Card, Pill, Screen } from '@/components/ui';
 import { useLanguage } from '@/context/LanguageContext';
 import { errorMessage } from '@/lib/errorMessages';
@@ -103,7 +104,7 @@ export default function WorkerJobSiteDetailScreen() {
   if (loading && !detail) {
     return (
       <Screen onRefresh={refresh} refreshing={refreshing}>
-        <HoverableRow bleed accessibilityRole="button" onPress={() => router.back()}>
+        <HoverableRow bleed accessibilityRole="button" onPress={() => goBack('/(admin)/(tabs)/operai')}>
           <Text style={styles.back}>‹ {labels.back}</Text>
         </HoverableRow>
         <Text style={styles.loading}>{t('live.loading')}</Text>
@@ -114,7 +115,7 @@ export default function WorkerJobSiteDetailScreen() {
   if (!detail) {
     return (
       <Screen onRefresh={refresh} refreshing={refreshing}>
-        <HoverableRow bleed accessibilityRole="button" onPress={() => router.back()}>
+        <HoverableRow bleed accessibilityRole="button" onPress={() => goBack('/(admin)/(tabs)/operai')}>
           <Text style={styles.back}>‹ {labels.back}</Text>
         </HoverableRow>
         <Card style={styles.errorCard}>
@@ -138,7 +139,7 @@ export default function WorkerJobSiteDetailScreen() {
         <HoverableRow
           bleed
           accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={() => goBack('/(admin)/(tabs)/operai')}
           style={({ pressed }) => pressed && styles.pressed}
         >
           <Text style={styles.back}>‹ {labels.back}</Text>

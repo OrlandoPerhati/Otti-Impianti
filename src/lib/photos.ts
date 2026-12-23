@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { smallerPhoto } from '@/lib/photoSize';
 
 export type ReportPhotoPhase = 'after';
 
@@ -45,17 +46,19 @@ export async function uploadReportPhotos(input: {
     let uploadedPath: string | null = null;
 
     try {
-      const ext = extension(photo);
-      const path = `${input.workerId}/${input.reportId}/${photo.phase}-${randomId()}.${ext}`;
-
       const response = await fetch(photo.uri);
-      const arrayBuffer = await response.arrayBuffer();
+      const original = await response.arrayBuffer();
+      const smaller = await smallerPhoto(photo.uri, original.byteLength);
+
+      const ext = smaller ? 'jpg' : extension(photo);
+      const path = `${input.workerId}/${input.reportId}/${photo.phase}-${randomId()}.${ext}`;
 
       const { error: uploadError } = await supabase.storage
         .from('report-photos')
-        .upload(path, arrayBuffer, {
-          contentType:
-            photo.mimeType || (ext === 'png' ? 'image/png' : 'image/jpeg'),
+        .upload(path, smaller ? await smaller.arrayBuffer() : original, {
+          contentType: smaller
+            ? 'image/jpeg'
+            : photo.mimeType || (ext === 'png' ? 'image/png' : 'image/jpeg'),
           upsert: false
         });
 

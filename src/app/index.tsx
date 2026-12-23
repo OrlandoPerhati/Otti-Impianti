@@ -1,21 +1,11 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Redirect } from 'expo-router';
+import { LoadingScreen } from '@/components/LoadingScreen';
 import { useAuth } from '@/context/AuthContext';
-import { useTheme, makeThemedStyles, ThemeColors } from '@/theme';
 
 export default function Index() {
-  const { colors } = useTheme();
-  const styles = useStyles();
-
   const { user, loading, recoveringPassword } = useAuth();
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.blue} />
-      </View>
-    );
-  }
+  if (loading) return <LoadingScreen />;
 
   if (recoveringPassword) return <Redirect href="/recover-password" />;
 
@@ -29,12 +19,3 @@ export default function Index() {
 
   return <Redirect href="/(admin)/(tabs)/dashboard" />;
 }
-
-const useStyles = makeThemedStyles((colors) => StyleSheet.create({
-  center: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center'
-  }
-}));

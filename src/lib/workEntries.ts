@@ -1,6 +1,7 @@
 import { randomUUID } from "expo-crypto";
 import { supabase, demoMode } from "./supabase";
 import { businessDateISO } from "./date";
+import { errorMeaning } from "./errorMessages";
 export type WorkKind =
   "cantiere" | "intervento" | "permesso" | "ferie" | "malattia";
 export type MaterialLine = {
@@ -27,20 +28,34 @@ export type WorkEntry = {
   material_review?: MaterialLine[];
   material_reviewed_at?: string | null;
 };
+/** What a new report form holds, apart from its day. */
+export const emptyForm: Pick<
+  WorkEntry,
+  | "job_site_id"
+  | "work_kind"
+  | "intervention_title"
+  | "start_time"
+  | "end_time"
+  | "break_minutes"
+  | "description"
+  | "problems"
+  | "material_notes"
+> = {
+  job_site_id: null,
+  work_kind: "cantiere",
+  intervention_title: "",
+  start_time: "08:00",
+  end_time: "17:00",
+  break_minutes: 60,
+  description: "",
+  problems: "",
+  material_notes: "",
+};
 export function newEntry(): WorkEntry {
-  const id = randomUUID();
   return {
-    id,
-    job_site_id: null,
-    work_kind: "cantiere",
-    intervention_title: "",
+    ...emptyForm,
+    id: randomUUID(),
     work_date: businessDateISO(),
-    start_time: "08:00",
-    end_time: "17:00",
-    break_minutes: 60,
-    description: "",
-    problems: "",
-    material_notes: "",
     revision: 0,
     status: "draft",
   };
@@ -66,6 +81,49 @@ export async function saveEntry(
   });
   if (error) throw error;
   return (Array.isArray(data) ? data[0] : data) as WorkEntry;
+}
+/**
+ * Saves the form as a draft. On a weak signal a save can arrive while its answer gets lost,
+ * and the next try is then refused as "changed in the meantime". Only that lost save can
+ * have changed a report this phone never saw saved, so carry on from it.
+ */
+export async function saveDraft(
+  entry: WorkEntry,
+  userId: string,
+): Promise<WorkEntry> {
+  try {
+    return await saveEntry(entry, false);
+  } catch (e) {
+    if (entry.revision || errorMeaning(e)?.key !== "errors.reportChanged")
+      throw e;
+    const earlier = await findEntry(entry.id, userId);
+    if (!earlier) throw e;
+    return saveEntry({ ...entry, revision: earlier.revision }, false);
+  }
+}
+/** The saved report, or null when it has been deleted. */
+export async function findEntry(
+  id: string,
+  userId: string,
+): Promise<WorkEntry | null> {
+  const { data, error } = await supabase
+    .from("daily_reports")
+    .select("*")
+    .eq("id", id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (error) throw error;
+  if (data) return data;
+  // An expired sign-in can read nothing at all, and that must not look like a deleted
+  // report. It is deleted only if this same sign-in can still read its own account.
+  const { data: self, error: selfError } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", userId)
+    .maybeSingle();
+  if (selfError) throw selfError;
+  if (!self) throw new Error("Not authenticated");
+  return null;
 }
 export async function getEntry(id: string): Promise<WorkEntry> {
   const { data, error } = await supabase

@@ -8,6 +8,7 @@ import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { Alert } from "@/lib/alert";
 import { AppText as Text } from "@/components/AppText";
 import { router, useLocalSearchParams } from "expo-router";
+import { goBack } from "@/lib/navigation";
 import { Card, DangerButton, Pill, Screen, SecondaryButton } from "@/components/ui";
 import { useLanguage } from "@/context/LanguageContext";
 import { errorMessage } from "@/lib/errorMessages";
@@ -20,6 +21,7 @@ import {
 } from "@/lib/adminWorkers";
 import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
 import { formatDate } from "@/lib/date";
+import { kindLabel } from "@/lib/workEntries";
 
 export default function GlobalWorkerProfileScreen() {
   const { colors } = useTheme();
@@ -45,8 +47,15 @@ export default function GlobalWorkerProfileScreen() {
           history: "Cronologia report",
           role: "Ruolo",
           phone: "Telefono",
-          makeSupervisor: "Imposta caposquadra",
+          makeSupervisor: "Imposta supervisore",
           makeWorker: "Imposta tecnico",
+          askSupervisor: "Impostare come supervisore?",
+          askSupervisorBody:
+            "Potrà vedere e approvare i report di tutti e modificare il magazzino. Non avrà più la pagina per registrare le proprie ore.",
+          askWorker: "Impostare come tecnico?",
+          askWorkerBody:
+            "Non potrà più approvare i report né modificare il magazzino.",
+          cancel: "Annulla",
           inactive: "DISATTIVATO",
           noReports: "Nessun report.",
           error: "Operazione non riuscita.",
@@ -62,6 +71,13 @@ export default function GlobalWorkerProfileScreen() {
           phone: "Phone",
           makeSupervisor: "Make supervisor",
           makeWorker: "Make technician",
+          askSupervisor: "Make this person a supervisor?",
+          askSupervisorBody:
+            "They will be able to see and approve everyone's reports and change the inventory. They will no longer have the page to log their own hours.",
+          askWorker: "Make this person a technician?",
+          askWorkerBody:
+            "They will no longer be able to approve reports or change the inventory.",
+          cancel: "Cancel",
           inactive: "INACTIVE",
           noReports: "No reports.",
           error: "Operation failed.",
@@ -98,23 +114,36 @@ export default function GlobalWorkerProfileScreen() {
       setDeleting(false);
     }
   }
-  async function toggleRole() {
+  async function changeRole(role: "worker" | "supervisor") {
     if (!worker) return;
     try {
-      await setWorkerRole(
-        worker.id,
-        worker.role === "supervisor" ? "worker" : "supervisor",
-      );
+      await setWorkerRole(worker.id, role);
       await load();
     } catch (e) {
       Alert.alert(labels.error, errorMessage(e, t, labels.error));
     }
   }
+  /** Being a supervisor gives real powers, so one tap must not be enough. */
+  function askRole() {
+    if (!worker) return;
+    const next = worker.role === "supervisor" ? "worker" : "supervisor";
+    Alert.alert(
+      next === "supervisor" ? labels.askSupervisor : labels.askWorker,
+      `${worker.fullName}\n\n${next === "supervisor" ? labels.askSupervisorBody : labels.askWorkerBody}`,
+      [
+        { text: labels.cancel, style: "cancel" },
+        {
+          text: next === "supervisor" ? labels.makeSupervisor : labels.makeWorker,
+          onPress: () => void changeRole(next),
+        },
+      ],
+    );
+  }
 
   if (!worker)
     return (
       <Screen onRefresh={refresh} refreshing={refreshing}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack("/(admin)/(tabs)/operai")}>
           <Text style={styles.back}>‹ {labels.back}</Text>
         </Pressable>
         <Text style={styles.loading}>{t("live.loading")}</Text>
@@ -129,7 +158,7 @@ export default function GlobalWorkerProfileScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={refresh} />
         }
       >
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack("/(admin)/(tabs)/operai")}>
           <Text style={styles.back}>‹ {labels.back}</Text>
         </Pressable>
         <View style={styles.titleRow}>
@@ -173,7 +202,7 @@ export default function GlobalWorkerProfileScreen() {
                   ? labels.makeWorker
                   : labels.makeSupervisor
               }
-              onPress={toggleRole}
+              onPress={askRole}
             />
           </View>}
           <View style={styles.flex}>
@@ -223,7 +252,7 @@ export default function GlobalWorkerProfileScreen() {
                       {formatDate(report.workDate)} · {report.hours.toFixed(1)}h
                     </Text>
                     <Text style={styles.reportMeta}>
-                      {report.siteName}
+                      {kindLabel(report.siteName, it)}
                       {report.city ? ` · ${report.city}` : ""}
                     </Text>
                   </View>

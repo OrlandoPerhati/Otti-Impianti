@@ -75,6 +75,7 @@ export const translations = {
       permission: "You don't have permission for this action.",
       invalidData: "Some details are not valid. Check them and try again.",
       notFound: "This item no longer exists. Reload the page.",
+      quantityFormat: "Check the numbers: write for example 2.5 or 1000.",
       duplicate: "An item with these details already exists.",
       linked: "This item is linked to other data, so it can't be changed this way.",
       tooLong: "One of the texts is too long.",
@@ -246,6 +247,33 @@ export const translations = {
     inventory: {
       title: "Inventory",
       min: "min",
+    },
+    stockMovements: {
+      types: {
+        delivery: "Delivery",
+        job_use: "Used on site",
+        return: "Return",
+        damage: "Damaged",
+        adjustment: "Adjustment",
+      },
+      // The notes the database writes by itself. Notes typed by people stay as they are.
+      notes: {
+        "Report material reconciliation": "Materials check on a report",
+        "Generated from approved daily report": "Materials used on an approved report",
+        "Deleted report reversal": "Report deleted: materials put back",
+        "Stock restored because approved daily report was deleted": "Report deleted: materials put back",
+        "Initial demo stock": "Initial stock",
+      },
+    },
+    photoPhases: {
+      before: "Before",
+      during: "During",
+      after: "After",
+    },
+    notFound: {
+      title: "Page not found",
+      body: "This address does not exist or has changed.",
+      home: "Go to Home",
     },
     employmentLevels: {
       title: "Employment level",
@@ -441,6 +469,7 @@ export const translations = {
       permission: "Non hai i permessi per questa operazione.",
       invalidData: "Alcuni dati non sono validi. Controllali e riprova.",
       notFound: "Questo elemento non esiste più. Ricarica la pagina.",
+      quantityFormat: "Controlla i numeri: scrivi per esempio 2,5 oppure 1000.",
       duplicate: "Esiste già un elemento con questi dati.",
       linked: "Questo elemento è collegato ad altri dati, quindi non si può modificare così.",
       tooLong: "Uno dei testi è troppo lungo.",
@@ -612,6 +641,32 @@ export const translations = {
       title: "Magazzino",
       min: "min",
     },
+    stockMovements: {
+      types: {
+        delivery: "Consegna",
+        job_use: "Uso in cantiere",
+        return: "Rientro",
+        damage: "Danneggiato",
+        adjustment: "Rettifica",
+      },
+      notes: {
+        "Report material reconciliation": "Verifica materiali di un report",
+        "Generated from approved daily report": "Materiali usati in un report approvato",
+        "Deleted report reversal": "Report eliminato: materiali rimessi in magazzino",
+        "Stock restored because approved daily report was deleted": "Report eliminato: materiali rimessi in magazzino",
+        "Initial demo stock": "Scorta iniziale",
+      },
+    },
+    photoPhases: {
+      before: "Prima",
+      during: "Durante",
+      after: "Dopo",
+    },
+    notFound: {
+      title: "Pagina non trovata",
+      body: "Questo indirizzo non esiste o è cambiato.",
+      home: "Vai alla Home",
+    },
     employmentLevels: {
       title: "Qualifica professionale",
       apprendista: "Apprendista",
@@ -749,6 +804,22 @@ export function employmentLevelLabel(value: string, language: Language): string 
 function labelFor(labels: Readonly<Record<string, string>>, code: string): string {
   // A code with no label yet stays readable instead of disappearing.
   return Object.prototype.hasOwnProperty.call(labels, code) ? labels[code] : code.replaceAll("_", " ");
+}
+
+/** Localize when a photo was taken: before, during or after the work. */
+export function photoPhaseLabel(phase: string, language: Language): string {
+  return labelFor(translations[language].photoPhases, phase);
+}
+
+/** Localize a stock movement type (for example `job_use`). */
+export function stockMovementLabel(type: string, language: Language): string {
+  return labelFor(translations[language].stockMovements.types, type);
+}
+
+/** Localize a note the database wrote. Anything typed by a person is returned untouched. */
+export function stockMovementNote(note: string, language: Language): string {
+  const notes: Readonly<Record<string, string>> = translations[language].stockMovements.notes;
+  return Object.prototype.hasOwnProperty.call(notes, note) ? notes[note] : note;
 }
 
 /** Localize an activity-log action code (for example `report_approved`). */

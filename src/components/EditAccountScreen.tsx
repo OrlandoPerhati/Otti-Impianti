@@ -86,7 +86,7 @@ export function EditAccountScreen() {
       : !details ? <Card style={{gap:14}}><Text accessibilityRole="alert" style={{color:colors.red}}>{error}</Text><SecondaryButton label={it ? "Riprova" : "Retry"} onPress={() => setAttempt(v => v + 1)}/></Card>
       : <>
         <Card style={{gap:18,padding:20}}>
-          <Pill label={t(`common.${details.role === "admin" ? "admin" : "worker"}`)}/>
+          <Pill label={t(`common.${details.role}`)}/>
           <Field label={it ? "Nome completo" : "Full name"} value={fullName} onChangeText={setFullName} autoComplete="name" maxLength={120} editable={!busy && !notice}/>
           <Field label={it ? "Telefono" : "Phone"} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" maxLength={40} editable={!busy && !notice}/>
           <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" maxLength={254} editable={!busy && !notice}/>

@@ -5,8 +5,10 @@ import { LevelChoices } from "@/components/EmploymentLevel";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppText as Text } from "@/components/AppText";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
+import { goBack } from "@/lib/navigation";
 import { Card, Field, PasswordField, PrimaryButton, Screen } from "@/components/ui";
+import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { errorMessage as describeError } from "@/lib/errorMessages";
 import { fetchJobSites } from "@/lib/data";
@@ -17,6 +19,7 @@ import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
 export default function NewWorkerScreen() {
   const styles = useStyles();
 
+  const { user } = useAuth();
   const { language, t } = useLanguage();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -137,13 +140,14 @@ export default function NewWorkerScreen() {
     }
   }
 
+  if (user?.role !== "admin") return <Redirect href="/" />;
   return (
     <Screen>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack("/(admin)/(tabs)/operai")}>
           <Text style={styles.back}>‹ {labels.back}</Text>
         </Pressable>
         <Text style={styles.title}>{labels.title}</Text>

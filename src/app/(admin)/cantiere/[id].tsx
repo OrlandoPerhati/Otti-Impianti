@@ -1,4 +1,4 @@
-import { employmentLevelLabel } from "@/i18n";
+import { employmentLevelLabel, photoPhaseLabel } from "@/i18n";
 import { HoverableRow } from "@/components/HoverableRow";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
 import { ReportPhoto } from '@/components/ReportPhoto';
@@ -6,6 +6,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Image, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { AppText as Text } from "@/components/AppText";
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/lib/navigation';
 import { Card, MetricCard, Pill, Screen } from '@/components/ui';
 import { useTheme, makeThemedStyles, ThemeColors } from '@/theme';
 import { formatDate } from '@/lib/date';
@@ -92,7 +93,7 @@ export default function JobSiteDetailScreen() {
   if (!detail) {
     return (
       <Screen onRefresh={refresh} refreshing={refreshing}>
-        <HoverableRow bleed accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
+        <HoverableRow bleed accessibilityRole="button" onPress={() => goBack('/(admin)/(tabs)/cantieri')} style={styles.backButton}>
           <Text style={styles.backText}>‹ {t('jobDetail.back')}</Text>
         </HoverableRow>
         <Card><Text style={styles.error}>{error || t('live.loadError')}</Text></Card>
@@ -107,7 +108,7 @@ export default function JobSiteDetailScreen() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       >
-        <HoverableRow bleed accessibilityRole="button" onPress={() => router.back()} style={styles.backButton}>
+        <HoverableRow bleed accessibilityRole="button" onPress={() => goBack('/(admin)/(tabs)/cantieri')} style={styles.backButton}>
           <Text style={styles.backText}>‹ {t('jobDetail.back')}</Text>
         </HoverableRow>
 
@@ -268,7 +269,7 @@ export default function JobSiteDetailScreen() {
                       <Text style={styles.itemMeta}>{formatDate(report.workDate)}</Text>
                     </View>
                     <Pill
-                      label={report.status.toUpperCase()}
+                      label={t(`common.${report.status}`)}
                       tone={report.status === 'approved' ? 'green' : report.status === 'rejected' ? 'red' : 'orange'}
                     />
                   </View>
@@ -287,11 +288,18 @@ export default function JobSiteDetailScreen() {
             {detail.photos.length ? (
               <View style={styles.photoGrid}>
                 {detail.photos.map((photo) => (
-                  <HoverableRow accessibilityRole="button" key={photo.id} onPress={() => router.push({ pathname: '/(admin)/report/[id]', params: { id: photo.reportId } })} style={({ pressed }) => [styles.photoWrap, pressed && { opacity: 0.7 }]}>
-                    <ReportPhoto uri={photo.url} storagePath={photo.path} style={styles.photo} />
-                    <Text style={styles.photoMeta}>{formatDate(photo.workDate)} · {photo.workerName}</Text>
-                    <Text style={styles.photoPhase}>{photo.phase.toUpperCase()}</Text>
-                  </HoverableRow>
+                  <View key={photo.id} style={styles.photoWrap}>
+                    <ReportPhoto storagePath={photo.path} style={styles.photo} />
+                    <HoverableRow
+                      compact
+                      accessibilityRole="button"
+                      onPress={() => router.push({ pathname: '/(admin)/report/[id]', params: { id: photo.reportId } })}
+                      style={styles.photoCaption}
+                    >
+                      <Text style={styles.photoMeta}>{formatDate(photo.workDate)} · {photo.workerName}</Text>
+                      <Text style={styles.photoPhase}>{photoPhaseLabel(photo.phase, language).toUpperCase()}</Text>
+                    </HoverableRow>
+                  </View>
                 ))}
               </View>
             ) : <Empty text={language === 'it' ? 'Nessuna foto per questo cantiere.' : 'No photos for this job site yet.'} />}
@@ -384,7 +392,9 @@ const useStyles = makeThemedStyles((colors) => StyleSheet.create({
   photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   photoWrap: { flexGrow: 1, flexBasis: 140, minWidth: 0, maxWidth: 420 },
   photo: { width: '100%', aspectRatio: 1.3, borderRadius: 12, backgroundColor: colors.border },
-  photoMeta: { color: colors.text, fontSize: 12, fontWeight: '700', marginTop: 5 },
+  // The padding keeps the words clear of the row's highlight and its rounded corners.
+  photoCaption: { marginTop: 4, paddingHorizontal: 10, paddingVertical: 8 },
+  photoMeta: { color: colors.text, fontSize: 12, fontWeight: '700' },
   photoPhase: { color: colors.muted, fontSize: 10, fontWeight: '800', marginTop: 2 },
   loading: { color: colors.muted, textAlign: 'center', marginTop: 40 }
 }));

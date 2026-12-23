@@ -105,17 +105,14 @@ export function formatDateTime(value?: string | null) {
 export function displayDateToISO(value: string) {
   const trimmed = value.trim();
 
-  if (!trimmed) return null;
+  // People also type 3.12.2026 or 3/12/2026. ISO is how dates are already stored.
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(trimmed);
+  const display = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(trimmed);
+  const parts = iso ? iso.slice(1) : display?.slice(1).reverse();
+  if (!parts) return null;
 
-  // Also accept ISO internally so older saved values do not break.
-  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
-  if (iso) return trimmed;
-
-  const display = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(trimmed);
-  if (!display) return null;
-
-  const [, day, month, year] = display;
-  const candidate = `${year}-${month}-${day}`;
+  const [year, month, day] = parts;
+  const candidate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
 
   // Calendar validation.
   const test = new Date(
@@ -131,4 +128,16 @@ export function displayDateToISO(value: string) {
   }
 
   return candidate;
+}
+
+/** HH:MM for a time typed as 07:30, 7:30 or 7.30, or answered by the database as 07:30:00. */
+export function displayTimeToHHMM(value: string) {
+  const time = /^(\d{1,2})[:.](\d{2})(?::\d{2}(?:\.\d{1,6})?)?$/.exec(value.trim());
+  if (!time) return null;
+
+  const [, hour, minute] = time;
+  // 24:00 is the end of the day.
+  if (Number(minute) > 59 || Number(hour) * 60 + Number(minute) > 24 * 60) return null;
+
+  return `${hour.padStart(2, '0')}:${minute}`;
 }

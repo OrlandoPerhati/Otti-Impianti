@@ -22,6 +22,7 @@ import { JobSite } from "@/types";
 import { useRealtimeRefresh } from "@/hooks/useRealtimeRefresh";
 import { SwipeDeleteRow } from "@/components/SwipeDeleteRow";
 import { deleteDailyReport, fetchAllReports, ReportListItem } from "@/lib/reports";
+import { kindLabel } from "@/lib/workEntries";
 
 const initial: DashboardMetrics = {activeSites: 0, techniciansToday: 0, hoursToday: 0, materialsToday: 0, lowStockCount: 0};
 type Icon = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
@@ -187,7 +188,7 @@ export default function AdminDashboard() {
             <HoverableRow accessibilityRole="button" onPress={() => router.push({pathname: "/(admin)/report/[id]", params: {id: report.id}})}>
               <Card style={styles.listRow}><View style={{flex: 1, minWidth: 0}}>
                 <Text style={styles.rowTitle} numberOfLines={1}>{report.workerName}</Text>
-                <Text style={styles.subtitle} numberOfLines={1}>{report.siteName} · {formatDate(report.workDate)}</Text>
+                <Text style={styles.subtitle} numberOfLines={1}>{kindLabel(report.siteName, it)} · {formatDate(report.workDate)}</Text>
               </View><Pill label={t(`common.${report.status}`)} tone={report.status === "approved" ? "green" : report.status === "rejected" ? "red" : report.status === "submitted" ? "orange" : "blue"} /></Card>
             </HoverableRow>
           </SwipeDeleteRow>)}
@@ -198,7 +199,7 @@ export default function AdminDashboard() {
     <AppDialog visible={!!pendingDelete} onClose={() => {if (!deleting) setPendingDelete(null);}}>
       <Card style={styles.dialog}>
         <Text style={styles.sectionTitle}>{it ? "Eliminare il rapportino?" : "Delete this report?"}</Text>
-        <Text style={styles.body}>{pendingDelete?.workerName} · {pendingDelete?.siteName}</Text>
+        <Text style={styles.body}>{pendingDelete?.workerName} · {kindLabel(pendingDelete?.siteName || "", it)}</Text>
         <Text style={styles.subtitle}>{it ? "Il rapportino verrà rimosso dalle viste e i movimenti dei materiali verranno annullati." : "The report will be removed from views and its material movements will be reversed."}</Text>
         {!!deleteError && <Text accessibilityRole="alert" style={{color: colors.red}}>{deleteError}</Text>}
         <View style={styles.dialogActions}>

@@ -16,7 +16,7 @@ function setup({ upload, register, remove } = {}) {
     }) },
     rpc: async (_, args) => { calls.registered.push(args); return register ? register(args) : { error: null }; }
   };
-  vm.runInNewContext(code, { exports, require: () => ({ supabase }),
+  vm.runInNewContext(code, { exports, require: () => ({ supabase, smallerPhoto: async () => null }),
     fetch: async () => ({ arrayBuffer: async () => new ArrayBuffer(1) }), Date, Math, Error });
   return { run: exports.uploadReportPhotos, calls };
 }

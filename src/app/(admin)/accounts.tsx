@@ -10,6 +10,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { errorMessage } from "@/lib/errorMessages";
 import { useTheme } from "@/theme";
 import { AccountDetails, fetchCompanyAccounts } from "@/lib/accountProfiles";
+import { goBack } from "@/lib/navigation";
 
 export default function CompanyAccounts() {
   const {user} = useAuth(); const {language, t} = useLanguage(); const it = language === "it"; const {colors} = useTheme();
@@ -26,7 +27,7 @@ export default function CompanyAccounts() {
   if (user?.role !== "admin") return <Redirect href="/"/>;
   const visible = accounts.filter(a => `${a.fullName} ${a.email}`.toLowerCase().includes(search.trim().toLowerCase()));
   return <Screen onRefresh={load} refreshing={loading}><AppScrollView contentContainerStyle={{gap:14,paddingBottom:30,width:"100%",maxWidth:850,alignSelf:"center"}}>
-    <Pressable accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace("/(admin)/(tabs)/profile")} style={{minHeight:48,justifyContent:"center",alignSelf:"flex-start"}}>
+    <Pressable accessibilityRole="button" onPress={() => goBack("/(admin)/(tabs)/profile")} style={{minHeight:48,justifyContent:"center",alignSelf:"flex-start"}}>
       <Text style={{color:colors.blue,fontWeight:"800"}}>‹ {it ? "Indietro" : "Back"}</Text>
     </Pressable>
     <Header title={it ? "Account aziendali" : "Company accounts"}/>
@@ -40,7 +41,7 @@ export default function CompanyAccounts() {
         <View style={{flex:1,minWidth:0,gap:5}}><Text style={{fontWeight:"800",fontSize:17}}>{a.fullName}{a.id === user.id ? (it ? " (tu)" : " (you)") : ""}</Text>
           <Text style={{color:colors.muted,flexShrink:1}}>{a.email}</Text></View>
         <Text style={{color:colors.blue,fontSize:25}}>›</Text>
-      </View><View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}><Pill label={t(`common.${a.role === "admin" ? "admin" : "worker"}`)}/>{!a.active && <Pill label={it ? "NON ATTIVO" : "INACTIVE"} tone="orange"/>}</View></Card>
+      </View><View style={{flexDirection:"row",flexWrap:"wrap",gap:8}}><Pill label={t(`common.${a.role}`)}/>{!a.active && <Pill label={it ? "NON ATTIVO" : "INACTIVE"} tone="orange"/>}</View></Card>
     </HoverableRow>)}
     {!loading && !error && !visible.length && <Card><Text>{it ? "Nessun account trovato." : "No accounts found."}</Text></Card>}
   </AppScrollView></Screen>;

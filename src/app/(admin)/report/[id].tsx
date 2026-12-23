@@ -6,6 +6,7 @@ import { Pressable, RefreshControl, Image, StyleSheet, View } from "react-native
 import { Alert } from "@/lib/alert";
 import { AppText as Text } from "@/components/AppText";
 import { router, useLocalSearchParams } from "expo-router";
+import { goBack } from "@/lib/navigation";
 import {
   Card,
   DangerButton,
@@ -26,6 +27,8 @@ import {
 } from "@/lib/reports";
 import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
 import { formatDate } from "@/lib/date";
+import { photoPhaseLabel } from "@/i18n";
+import { kindLabel } from "@/lib/workEntries";
 
 function statusTone(status: ReportStatus) {
   if (status === "approved") return "green" as const;
@@ -190,7 +193,7 @@ export default function ReportDetailScreen() {
           try {
             setBusy(true);
             await deleteDailyReport(report.id);
-            router.back();
+            goBack("/(admin)/(tabs)/reports");
           } catch (e) {
             Alert.alert(
               labels.deleteError,
@@ -206,7 +209,7 @@ export default function ReportDetailScreen() {
   if (loading && !report) {
     return (
       <Screen onRefresh={refresh} refreshing={refreshing}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack("/(admin)/(tabs)/reports")}>
           <Text style={styles.back}>‹ {labels.back}</Text>
         </Pressable>
         <Text style={styles.loading}>{t("live.loading")}</Text>
@@ -217,7 +220,7 @@ export default function ReportDetailScreen() {
   if (error || !report) {
     return (
       <Screen onRefresh={refresh} refreshing={refreshing}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack("/(admin)/(tabs)/reports")}>
           <Text style={styles.back}>‹ {labels.back}</Text>
         </Pressable>
         <Card style={styles.errorCard}>
@@ -238,7 +241,7 @@ export default function ReportDetailScreen() {
       >
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={() => goBack("/(admin)/(tabs)/reports")}
           style={({ pressed }) => pressed && styles.pressed}
         >
           <Text style={styles.back}>‹ {labels.back}</Text>
@@ -248,7 +251,7 @@ export default function ReportDetailScreen() {
           <View style={styles.flex}>
             <Text style={styles.title}>{labels.title}</Text>
             <Text style={styles.subtitle}>
-              {report.workerName} · {report.siteName}
+              {report.workerName} · {kindLabel(report.siteName, language === "it")}
             </Text>
           </View>
 
@@ -258,11 +261,6 @@ export default function ReportDetailScreen() {
           />
         </View>
 
-        {actionFeedback ? (
-          <Card>
-            <Text accessibilityLiveRegion="polite">{actionFeedback}</Text>
-          </Card>
-        ) : null}
         <SecondaryButton
           label={language === "it" ? "Modifica report" : "Edit report"}
           onPress={() =>
@@ -275,18 +273,6 @@ export default function ReportDetailScreen() {
             <Text>{report.materialNotes}</Text>
           </Card>
         ) : null}
-        {report.status === "submitted" ? (
-          <Field
-            label={
-              language === "it"
-                ? "Motivo della restituzione al tecnico"
-                : "Reason for returning to the worker"
-            }
-            multiline
-            value={reason}
-            onChangeText={setReason}
-          />
-        ) : null}
         {report.status === "approved" &&
         (!report.workKind ||
           ["cantiere", "intervento"].includes(report.workKind)) ? (
@@ -296,7 +282,7 @@ export default function ReportDetailScreen() {
           <InfoRow label={labels.worker} value={report.workerName} />
           <InfoRow
             label={labels.jobSite}
-            value={`${report.siteName}${report.city ? ` · ${report.city}` : ""}`}
+            value={`${kindLabel(report.siteName, language === "it")}${report.city ? ` · ${report.city}` : ""}`}
           />
           {report.address ? (
             <Text style={styles.address}>{report.address}</Text>
@@ -366,7 +352,7 @@ export default function ReportDetailScreen() {
                     style={styles.photo}
                   />
                   <Text style={styles.photoPhase}>
-                    {photo.phase.toUpperCase()}
+                    {photoPhaseLabel(photo.phase, language).toUpperCase()}
                   </Text>
                 </View>
               ))}
@@ -392,10 +378,28 @@ export default function ReportDetailScreen() {
           ) : null}
         </Card>
 
+        {/* Next to the buttons: from the end of the page nobody sees a message at its top. */}
+        {report.status === "submitted" ? (
+          <Field
+            label={
+              language === "it"
+                ? "Motivo della restituzione al tecnico"
+                : "Reason for returning to the worker"
+            }
+            multiline
+            value={reason}
+            onChangeText={setReason}
+          />
+        ) : null}
+        {actionFeedback ? (
+          <Card>
+            <Text accessibilityLiveRegion="polite">{actionFeedback}</Text>
+          </Card>
+        ) : null}
         {report.status === "submitted" ? (
           <View style={styles.actions}>
             <View style={styles.flex}>
-              <SecondaryButton label={labels.reject} onPress={reject} />
+              <SecondaryButton label={labels.reject} onPress={reject} disabled={busy} />
             </View>
             <View style={styles.flex}>
               <PrimaryButton

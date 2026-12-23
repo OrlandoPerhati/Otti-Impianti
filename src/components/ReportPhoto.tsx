@@ -1,16 +1,18 @@
 import DesktopPhotoCanvas from '@/components/DesktopPhotoCanvas';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from "react-native";
-import { AppText as Text } from "@/components/AppText";
+import { AppText as Text, TextTone } from "@/components/AppText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLanguage } from '@/context/LanguageContext';
 import { signedReportPhotoUrl } from '@/lib/photos';
 import { glassStyle, useTheme, makeThemedStyles, ThemeColors } from "@/theme";
+import { useNearScreen } from '@/hooks/useNearScreen';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 /** Shared thumbnail and accessible full-screen photo viewer, without new dependencies. */
 export function ReportPhoto({ uri, storagePath, style }: {
-  uri: string;
+  /** A photo on this device, or a link that works now. Without it, the saved photo is fetched when it nears the screen. */
+  uri?: string;
   storagePath?: string;
   style: StyleProp<ViewStyle>;
 }) {
@@ -22,15 +24,31 @@ export function ReportPhoto({ uri, storagePath, style }: {
   const { width, height } = useWindowDimensions();
   const [visible, setVisible] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const [source, setSource] = useState(uri);
+  const [source, setSource] = useState('');
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [viewport, setViewport] = useState({ width, height: height * 0.7 });
+  const box = useRef<View>(null);
+  const near = useNearScreen(box, !uri);
+  const [link, setLink] = useState('');
+  const [missing, setMissing] = useState(false);
+  const thumbnail = uri || link;
   const desktopHints = Platform.OS === 'web' && width >= 900;
   const labels = language === 'it'
-    ? { open: 'Apri foto', close: 'Chiudi', larger: 'Ingrandisci', smaller: 'Riduci', reset: 'Ripristina', error: 'Impossibile caricare la foto.', retry: 'Riprova', help: desktopHints ? 'Rotellina per zoomare · Trascina per spostare · Doppio clic per zoom/ripristino' : 'Usa + per ingrandire, poi trascina per esplorare la foto.' }
-    : { open: 'Open photo', close: 'Close', larger: 'Zoom in', smaller: 'Zoom out', reset: 'Reset', error: 'Could not load the photo.', retry: 'Retry', help: desktopHints ? 'Scroll wheel to zoom · Click and drag to move · Double-click to zoom/reset' : 'Use + to zoom in, then drag to explore the photo.' };
+    ? { open: 'Apri foto', close: 'Chiudi', larger: 'Ingrandisci', smaller: 'Riduci', reset: 'Ripristina', error: 'Impossibile caricare la foto.', missing: 'Foto non disponibile', retry: 'Riprova', help: desktopHints ? 'Rotellina per zoomare · Trascina per spostare · Doppio clic per zoom/ripristino' : 'Usa + per ingrandire, poi trascina per esplorare la foto.' }
+    : { open: 'Open photo', close: 'Close', larger: 'Zoom in', smaller: 'Zoom out', reset: 'Reset', error: 'Could not load the photo.', missing: 'Photo unavailable', retry: 'Retry', help: desktopHints ? 'Scroll wheel to zoom · Click and drag to move · Double-click to zoom/reset' : 'Use + to zoom in, then drag to explore the photo.' };
+
+  useEffect(() => {
+    setMissing(false);
+    if (uri || !storagePath || !near) return;
+    let cancelled = false;
+    // One photo that is gone, or slow, must not hold up the others on the page.
+    signedReportPhotoUrl(storagePath)
+      .then((url) => { if (!cancelled) setLink(url); })
+      .catch(() => { if (!cancelled) setMissing(true); });
+    return () => { cancelled = true; };
+  }, [uri, storagePath, near]);
 
   useEffect(() => {
     if (!visible) return;
@@ -39,7 +57,7 @@ export function ReportPhoto({ uri, storagePath, style }: {
     setFailed(false);
     setSource('');
     // Private photo links expire: obtain a fresh one whenever the viewer opens.
-    (storagePath ? signedReportPhotoUrl(storagePath) : Promise.resolve(uri))
+    (storagePath ? signedReportPhotoUrl(storagePath) : Promise.resolve(uri || ''))
       .then((url) => { if (!cancelled) setSource(url); })
       .catch(() => { if (!cancelled) { setFailed(true); setLoading(false); } });
     return () => { cancelled = true; };
@@ -51,8 +69,10 @@ export function ReportPhoto({ uri, storagePath, style }: {
   }
 
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel={labels.open} onPress={() => { setZoom(1); setVisible(true); }} style={[style, styles.thumbnail]}>
-      <Image source={{ uri }} resizeMode="cover" style={StyleSheet.absoluteFill} />
+    <Pressable ref={box} accessibilityRole="button" accessibilityLabel={labels.open} onPress={() => { setZoom(1); setVisible(true); }} style={[style, styles.thumbnail]}>
+      {missing
+        ? <TextTone tone="surface"><View style={styles.missing}><Text style={styles.missingText}>{labels.missing}</Text></View></TextTone>
+        : thumbnail ? <Image source={{ uri: thumbnail }} resizeMode="cover" style={StyleSheet.absoluteFill} onError={() => setMissing(true)} /> : null}
       <View pointerEvents="none" style={styles.badge}><Text style={styles.badgeText}>⛶</Text></View>
     </Pressable>
     <Modal visible={visible} animationType={reduced ? "none" : "fade"} presentationStyle="fullScreen" onRequestClose={close} supportedOrientations={['portrait', 'landscape']}>
@@ -84,6 +104,8 @@ export function ReportPhoto({ uri, storagePath, style }: {
 
 const useStyles = makeThemedStyles((colors) => StyleSheet.create({
   thumbnail: { overflow: 'hidden' },
+  missing: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', padding: 8, backgroundColor: colors.border },
+  missingText: { color: colors.text, fontSize: 12, fontWeight: '700', textAlign: 'center' },
   badge: { position: 'absolute', right: 8, bottom: 8, backgroundColor: colors.overlay, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   badgeText: { color: colors.cream, fontSize: 21 },
   fullScreen: { flex: 1, backgroundColor: colors.navyDeep },

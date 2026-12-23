@@ -1,7 +1,6 @@
 import { demoInventory, demoJobSites, demoWorkers } from "@/lib/mock";
 import { demoMode, supabase } from "@/lib/supabase";
 import { InventoryItem, JobSite, Worker } from "@/types";
-import { signedReportPhotoUrl } from "@/lib/photos";
 import {
   businessDateISO,
   businessMonthStartISO,
@@ -70,7 +69,6 @@ export type JobSiteDetail = {
     workDate: string;
     path: string;
     phase: "before" | "during" | "after";
-    url: string;
   }>;
   totals: {
     approvedHours: number;
@@ -204,6 +202,19 @@ export async function fetchWorkers(): Promise<Worker[]> {
   }));
 }
 
+type HomeReport = WorkerHomeData["recentReports"][number];
+
+/**
+ * The reports on a worker's Home: the latest ones, plus every report still waiting for the
+ * worker. One sent back after a week would otherwise be nowhere in their app. Sent-back
+ * reports come first, then the newest day.
+ */
+export function homeReports(latest: HomeReport[], waiting: HomeReport[]): HomeReport[] {
+  const sentBack = (report: HomeReport) => Number(report.status === "rejected");
+  return [...new Map([...latest, ...waiting].map((report) => [report.id, report])).values()]
+    .sort((a, b) => sentBack(b) - sentBack(a) || b.workDate.localeCompare(a.workDate));
+}
+
 export async function fetchWorkerHome(
   workerId: string,
 ): Promise<WorkerHomeData> {
@@ -273,27 +284,37 @@ export async function fetchWorkerHome(
       }
     : null;
 
-  const { data: reports, error: reportError } = await supabase
-    .from("daily_reports")
-    .select(
-      "id, work_date, start_time, end_time, break_minutes, description, status",
-    )
-    .eq("worker_id", workerId)
-    .order("work_date", { ascending: false })
-    .limit(5);
+  const myReports = () =>
+    supabase
+      .from("daily_reports")
+      .select(
+        "id, work_date, start_time, end_time, break_minutes, description, status",
+      )
+      .eq("worker_id", workerId)
+      .order("work_date", { ascending: false });
+  const [latest, waiting] = await Promise.all([
+    myReports().limit(5),
+    myReports().in("status", ["rejected", "draft"]),
+  ]);
 
-  if (reportError) throw reportError;
+  if (latest.error) throw latest.error;
+  if (waiting.error) throw waiting.error;
+
+  const homeReport = (row: any): HomeReport => ({
+    id: row.id,
+    workDate: row.work_date,
+    hours: calculateHours(row.start_time, row.end_time, row.break_minutes),
+    description: row.description,
+    status: row.status,
+  });
 
   return {
     site,
     sites: allSites,
-    recentReports: (reports || []).map((row: any) => ({
-      id: row.id,
-      workDate: row.work_date,
-      hours: calculateHours(row.start_time, row.end_time, row.break_minutes),
-      description: row.description,
-      status: row.status,
-    })),
+    recentReports: homeReports(
+      (latest.data || []).map(homeReport),
+      (waiting.data || []).map(homeReport),
+    ),
   };
 }
 
@@ -566,17 +587,10 @@ export async function fetchJobSiteDetail(
   );
   const materialCost = materials.reduce((sum, item) => sum + item.cost, 0);
 
-  const photoInputs: Array<{
-    id: string;
-    reportId: string;
-    workerName: string;
-    workDate: string;
-    phase: "before" | "during" | "after";
-    path: string;
-  }> = [];
+  const photos: JobSiteDetail["photos"] = [];
   for (const report of (reportRows || []) as any[]) {
     for (const photo of report.report_photos || []) {
-      photoInputs.push({
+      photos.push({
         id: photo.id,
         reportId: report.id,
         workerName: report.worker?.full_name || "—",
@@ -586,13 +600,6 @@ export async function fetchJobSiteDetail(
       });
     }
   }
-  const photos = await Promise.all(
-    photoInputs.map(async (photo) => ({
-      ...photo,
-      url: await signedReportPhotoUrl(photo.path),
-    })),
-  );
-
   return {
     site: {
       id: siteRow.id,

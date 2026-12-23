@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { Alert } from "@/lib/alert";
 import { AppText as Text } from "@/components/AppText";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
+import { goBack } from "@/lib/navigation";
 import {
   Card,
   Field,
@@ -141,6 +142,10 @@ export default function ManageJobSiteScreen() {
     setRefreshing(false);
   }
 
+  function backToSite() {
+    goBack(id ? `/(admin)/cantiere/${id}` : "/(admin)/(tabs)/cantieri");
+  }
+
   async function save() {
     if (!id || saving) return;
     setSaveError("");
@@ -175,11 +180,7 @@ export default function ManageJobSiteScreen() {
         notes,
       });
 
-      if (router.canGoBack()) {
-        router.back();
-      } else {
-        router.replace({ pathname: "/(admin)/cantiere/[id]", params: { id } });
-      }
+      backToSite();
     } catch (e) {
       setSaveError(errorMessage(e, t, labels.error));
     } finally {
@@ -218,7 +219,7 @@ export default function ManageJobSiteScreen() {
   if (!data) {
     return (
       <Screen onRefresh={refresh} refreshing={refreshing}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={backToSite}>
           <Text style={styles.back}>‹ {labels.back}</Text>
         </Pressable>
         <Text style={styles.loading}>{t("live.loading")}</Text>
@@ -236,7 +237,7 @@ export default function ManageJobSiteScreen() {
         }
       >
         <Pressable accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={backToSite}
           style={({ pressed }) => pressed && styles.pressed}
         >
           <Text style={styles.back}>‹ {labels.back}</Text>

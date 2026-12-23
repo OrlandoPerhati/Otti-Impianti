@@ -176,10 +176,7 @@ export default function AdminReportsScreen() {
   }
 
   function requestDelete(report: ReportListItem) {
-    const reportIdentity =
-      language === "it"
-        ? `${report.workerName} · ${report.siteName} · ${formatDate(report.workDate)}`
-        : `${report.workerName} · ${report.siteName} · ${formatDate(report.workDate)}`;
+    const reportIdentity = `${report.workerName} · ${kindLabel(report.siteName, it)} · ${formatDate(report.workDate)}`;
 
     Alert.alert(
       labels.deleteTitle,

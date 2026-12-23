@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Alert } from "@/lib/alert";
 import { AppText as Text } from "@/components/AppText";
 import { router } from 'expo-router';
+import { goBack } from '@/lib/navigation';
 import {
   Card,
   Field,
@@ -128,7 +129,7 @@ export default function NewJobSiteScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <Pressable accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={() => goBack('/(admin)/(tabs)/cantieri')}
           style={({ pressed }) => pressed && styles.pressed}
         >
           <Text style={styles.back}>‹ {labels.back}</Text>

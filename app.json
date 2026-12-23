@@ -7,7 +7,7 @@
     "scheme": "ottoimpianti",
     "userInterfaceStyle": "light",
     "plugins": [
-      "expo-router",
+      ["expo-router", { "sitemap": false }],
       [
         "expo-image-picker",
         {

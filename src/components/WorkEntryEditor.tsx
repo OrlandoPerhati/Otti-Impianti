@@ -1,11 +1,14 @@
 import { AppDialog } from "./AppDialog";
 import { AppScrollView as ScrollView } from "@/components/AppScrollView";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useBusinessDate } from "@/hooks/useBusinessDate";
 import { useUpdateBlocker } from "@/hooks/useUpdateBlocker";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { AppText as Text } from "@/components/AppText";
+import { Alert } from "@/lib/alert";
 import { router, useFocusEffect } from "expo-router";
+import { goBack } from "@/lib/navigation";
 import * as ImagePicker from "expo-image-picker";
 import { Card, Field, PrimaryButton, Screen, SecondaryButton } from "./ui";
 import { ReportPhoto } from "./ReportPhoto";
@@ -13,16 +16,29 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { fetchJobSites } from "@/lib/data";
 import { errorMessage, TranslatedError } from "@/lib/errorMessages";
+import { businessDateISO, displayDateToISO, formatDate } from "@/lib/date";
 import {
+  emptyForm,
+  findEntry,
   getEntry,
   listEntries,
   newEntry,
+  saveDraft,
   saveEntry,
   entryHours,
   kindLabel,
   WorkEntry,
   WorkKind,
 } from "@/lib/workEntries";
+import {
+  compareWithSaved,
+  draftToStore,
+  isLeave,
+  isSent,
+  isUntouched,
+  readyToSave,
+  restoreDraft,
+} from "@/lib/workEntryDraft";
 import { uploadReportPhotos, LocalReportPhoto } from "@/lib/photos";
 import { supabase } from "@/lib/supabase";
 import { fetchReportDetail } from "@/lib/reports";
@@ -43,35 +59,42 @@ export function WorkEntryEditor({
   const it = language === "it";
   const today = useBusinessDate();
   const draftKey = `otti-work-entry-${user?.id}`;
-  const [entry, setEntry] = useState<WorkEntry>(() => {
-    if (!reportId) {
-      try {
-        const cached = JSON.parse(localStorage.getItem(draftKey) || "null");
-        if (cached?.id && cached?.work_date) {
-          if (
-            ["submitted", "approved"].includes(cached.status) &&
-            cached.work_date !== today
-          )
-            return newEntry();
-          return cached;
-        }
-      } catch {}
-    }
-    return newEntry();
+  const [opened] = useState(() => {
+    let stored: string | null = null;
+    try {
+      if (!reportId) stored = localStorage.getItem(draftKey);
+    } catch {}
+    return restoreDraft(stored, today);
   });
-  const [dirty, setDirty] = useState(
-    entry.revision > 0 && ["draft", "rejected"].includes(entry.status),
-  );
+  const [entry, setEntry] = useState<WorkEntry>(opened.entry);
+  // Changes that are not in the saved report yet.
+  const [dirty, setDirty] = useState(opened.unsaved);
   const [sites, setSites] = useState<JobSite[]>([]);
   const [entries, setEntries] = useState<WorkEntry[]>([]);
   const [photos, setPhotos] = useState<LocalReportPhoto[]>([]);
   const [existingPhotos, setExistingPhotos] = useState<
     Array<{ id: string; url: string; path: string }>
   >([]);
-  const [error, setError] = useState("");
+  // `discard` offers a way out when the form holds a report that was never saved.
+  const [problem, setProblem] = useState({ text: "", discard: false });
+  const error = problem.text;
+  const setError = (text: string, discard = false) =>
+    setProblem({ text, discard });
   const [siteError, setSiteError] = useState("");
   const [historyError, setHistoryError] = useState("");
   const [feedback, setFeedback] = useState("");
+  const page = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const reduced = useReducedMotion();
+  const showTop = () =>
+    page.current?.scrollTo({ y: 0, animated: !reduced });
+  // Messages are at the top of this long form and its buttons at the end. On a phone,
+  // sending without a job site looked as if nothing had happened (23 Dec 2026).
+  useEffect(() => {
+    if (problem.text) showTop();
+  }, [problem]);
+  useEffect(() => {
+    if (feedback) showTop();
+  }, [feedback]);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(!reportId);
   const lock = useRef(false);
@@ -81,28 +104,89 @@ export function WorkEntryEditor({
     setDirty(true);
     setEntry((e) => ({ ...e, ...values }));
   };
+  function startNew(next: WorkEntry) {
+    setEntry(next);
+    setDirty(false);
+    setPhotos([]);
+    setExistingPhotos([]);
+    setFeedback("");
+    setError("");
+  }
   useEffect(() => {
-    if (!reportId && user) {
-      try {
-        localStorage.setItem(draftKey, JSON.stringify(entry));
-      } catch {}
-    }
-  }, [entry, reportId, draftKey, user?.id]);
+    if (reportId || !user) return;
+    try {
+      const copy = draftToStore({ entry, unsaved: dirty });
+      if (copy) localStorage.setItem(draftKey, copy);
+      else localStorage.removeItem(draftKey);
+    } catch {}
+  }, [entry, dirty, reportId, draftKey, user?.id]);
   const previousDay = useRef(today);
   useEffect(() => {
-    if (
-      previousDay.current !== today &&
-      !reportId &&
-      !busy &&
-      !photos.length &&
-      (entry.status === "submitted" || entry.status === "approved")
-    ) {
-      setEntry(newEntry());
-      setExistingPhotos([]);
-      setFeedback("");
-    }
+    if (previousDay.current === today || busy) return;
     previousDay.current = today;
-  }, [today, reportId, busy, photos.length, entry.status]);
+    // A new day: a form nobody filled in, or a report already sent, starts again on it.
+    if (!reportId && !photos.length && (isSent(entry) || isUntouched(entry)))
+      startNew(newEntry());
+  }, [today, busy]);
+  // Going back from leave to work brings back the break from before.
+  const workBreaks = useRef<Record<string, number>>({});
+  // What is on the screen, for answers from the server that arrive later.
+  const shown = useRef({ entry, unsaved: dirty, photosWaiting: false });
+  shown.current = { entry, unsaved: dirty, photosWaiting: photos.length > 0 };
+  function showSaved(saved: WorkEntry | null) {
+    const now = shown.current;
+    const next = compareWithSaved(
+      now,
+      now.photosWaiting,
+      saved,
+      businessDateISO(),
+    );
+    setEntry(next.entry);
+    setDirty(next.unsaved);
+    if (next.entry.id !== now.entry.id) setExistingPhotos([]);
+    if (next.entry.revision !== now.entry.revision) setFeedback("");
+    if (next.problem === "sent")
+      setError(
+        it
+          ? "Questo report è già stato inviato da un’altra pagina o da un altro telefono. Le modifiche fatte qui non sono state inviate."
+          : "This report was already submitted from another page or phone. The changes made here were not sent.",
+      );
+    if (next.problem === "deleted")
+      setError(
+        next.unsaved
+          ? it
+            ? "Il report salvato è stato eliminato. Quello che hai scritto è ancora qui: puoi inviarlo come nuovo report."
+            : "The saved report was deleted. What you wrote is still here: you can send it as a new report."
+          : it
+            ? "Il report salvato è stato eliminato. Qui sotto ne trovi uno nuovo."
+            : "The saved report was deleted. Below is a new one.",
+        next.unsaved,
+      );
+  }
+  // A saved report can be sent, sent back or deleted from another page or phone.
+  useFocusEffect(
+    useCallback(() => {
+      const asked = shown.current.entry;
+      if (reportId || !asked.revision || !user) return;
+      let alive = true;
+      findEntry(asked.id, user.id)
+        .then((saved) => {
+          const now = shown.current.entry;
+          // Skip an answer older than what was saved from here in the meantime.
+          if (
+            alive &&
+            !lock.current &&
+            now.id === asked.id &&
+            now.revision === asked.revision
+          )
+            showSaved(saved);
+        })
+        .catch(() => {}); // No signal: keep what is on the screen.
+      return () => {
+        alive = false;
+      };
+    }, [reportId, user?.id, it]),
+  );
   const refreshSites = useCallback(async () => {
     try {
       setSites(await fetchJobSites());
@@ -123,32 +207,79 @@ export function WorkEntryEditor({
       return;
     }
     setLoaded(false);
-    Promise.all([getEntry(reportId), fetchReportDetail(reportId)])
-      .then(([e, d]) => {
-        if (alive) {
-          setEntry(e);
-          setExistingPhotos(d.photos);
-          setLoaded(true);
-        }
-      })
-      .catch((e) => {
-        if (alive)
-          setError(
-            errorMessage(e, t, it ? "Impossibile caricare il report." : "Could not load the report."),
-          );
-      });
+    void openReport(reportId, () => alive);
     return () => {
       alive = false;
     };
   }, [reportId]);
-  const refreshDay = useCallback(async () => {
-    if (!user || !/^\d{4}-\d{2}-\d{2}$/.test(entry.work_date)) return;
+  async function openReport(id: string, isCurrent: () => boolean) {
     try {
-      setEntries(
-        await listEntries(entry.worker_id || user.id, entry.work_date),
+      const [e, d] = await Promise.all([getEntry(id), fetchReportDetail(id)]);
+      if (!isCurrent()) return;
+      setEntry(e);
+      setDirty(false);
+      setExistingPhotos(d.photos);
+      setError("");
+      setLoaded(true);
+    } catch (e) {
+      if (isCurrent())
+        setError(
+          errorMessage(e, t, it ? "Impossibile caricare il report." : "Could not load the report."),
+        );
+    }
+  }
+  async function reloadSaved() {
+    if (lock.current || !user) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      if (reportId) return await openReport(reportId, () => true);
+      const saved = await findEntry(entry.id, user.id);
+      if (!saved) return showSaved(null);
+      // Photos cannot be added to a report that was already sent.
+      if (isSent(saved)) setPhotos([]);
+      setEntry(isSent(saved) && saved.work_date !== today ? newEntry() : saved);
+      setDirty(false);
+      setFeedback("");
+      setError("");
+    } catch (e) {
+      setError(
+        errorMessage(e, t, it ? "Impossibile ricaricare il report." : "Could not reload the report."),
       );
+    } finally {
+      setBusy(false);
+      lock.current = false;
+    }
+  }
+  function confirmDiscard() {
+    Alert.alert(
+      it ? "Scartare questo report?" : "Discard this report?",
+      it
+        ? "Il testo e le foto non salvati andranno persi."
+        : "Unsaved text and photos will be lost.",
+      [
+        { text: it ? "Annulla" : "Cancel", style: "cancel" },
+        {
+          text: it ? "Scarta" : "Discard",
+          style: "destructive",
+          onPress: () => startNew(newEntry()),
+        },
+      ],
+    );
+  }
+  const day = displayDateToISO(entry.work_date);
+  const dayRequest = useRef(0);
+  const refreshDay = useCallback(async () => {
+    if (!user || !day) return;
+    const request = ++dayRequest.current;
+    try {
+      const list = await listEntries(entry.worker_id || user.id, day);
+      // The date can change while the list loads: keep only the last day asked for.
+      if (request !== dayRequest.current) return;
+      setEntries(list);
       setHistoryError("");
     } catch (e) {
+      if (request !== dayRequest.current) return;
       setHistoryError(
         errorMessage(
           e,
@@ -157,7 +288,7 @@ export function WorkEntryEditor({
         ),
       );
     }
-  }, [user?.id, entry.worker_id, entry.work_date, it, t]);
+  }, [user?.id, entry.worker_id, day, it, t]);
   useFocusEffect(
     useCallback(() => {
       void refreshDay();
@@ -204,20 +335,17 @@ export function WorkEntryEditor({
     setError("");
     setFeedback("");
     try {
-      if (
-        !/^\d{4}-\d{2}-\d{2}$/.test(entry.work_date) ||
-        !/^\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?$/.test(entry.start_time) ||
-        !/^\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?$/.test(entry.end_time) ||
-        !Number.isFinite(entry.break_minutes)
-      )
+      const ready = readyToSave(entry);
+      if (!ready)
         throw new TranslatedError(
           it
             ? "Controlla data, orari e pausa."
             : "Check date, hours and break.",
         );
       // Persist the entry before uploading; retries retain this ID and only failed photos.
-      let saved = await saveEntry(entry, false);
+      let saved = await saveDraft(ready, user.id);
       setEntry(saved);
+      setDirty(false);
       const failures = await uploadReportPhotos({
         reportId: saved.id,
         workerId: saved.worker_id || user.id,
@@ -254,9 +382,11 @@ export function WorkEntryEditor({
             ? "Report submitted successfully."
             : "Changes saved.",
       );
-      setDirty(false);
       if (submit || approve) setSuccessOpen(true);
-      setExistingPhotos((await fetchReportDetail(saved.id)).photos);
+      // Everything is saved: losing the signal here must not look like a failed save.
+      try {
+        setExistingPhotos((await fetchReportDetail(saved.id)).photos);
+      } catch {}
       await refreshDay();
     } catch (e) {
       setError(errorMessage(e, t, it ? "Impossibile salvare." : "Could not save."));
@@ -282,10 +412,11 @@ export function WorkEntryEditor({
   );
   const editable =
     admin || entry.status === "draft" || entry.status === "rejected";
-  const abs = ["permesso", "ferie", "malattia"].includes(entry.work_kind);
+  const abs = isLeave(entry.work_kind);
   return (
     <Screen>
       <ScrollView
+        ref={page}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ gap: 14, paddingBottom: 36 }}
       >
@@ -301,7 +432,13 @@ export function WorkEntryEditor({
         {reportId ? (
           <SecondaryButton
             label={it ? "‹ Indietro" : "‹ Back"}
-            onPress={() => router.back()}
+            onPress={() =>
+              goBack(
+                admin
+                  ? `/(admin)/report/${reportId}`
+                  : `/(worker)/report-detail/${reportId}`,
+              )
+            }
           />
         ) : null}
         {error ? (
@@ -309,29 +446,21 @@ export function WorkEntryEditor({
             <Text selectable style={{ color: colors.red }}>
               {error}
             </Text>
-            {
+            {reportId || entry.revision ? (
               <SecondaryButton
                 label={
                   it
                     ? "Ricarica versione salvata (scarta modifiche)"
                     : "Reload saved version (discard edits)"
                 }
-                onPress={async () => {
-                  try {
-                    setEntry(await getEntry(entry.id));
-                    setError("");
-                  } catch (e) {
-                    setError(
-                      errorMessage(
-                        e,
-                        t,
-                        it ? "Impossibile ricaricare il report." : "Could not reload the report.",
-                      ),
-                    );
-                  }
-                }}
+                onPress={reloadSaved}
               />
-            }
+            ) : problem.discard ? (
+              <SecondaryButton
+                label={it ? "Scarta e ricomincia" : "Discard and start over"}
+                onPress={confirmDiscard}
+              />
+            ) : null}
           </Card>
         ) : null}
         {feedback ? (
@@ -365,6 +494,28 @@ export function WorkEntryEditor({
                     })
                   }
                 />
+                {!reportId && editable && day && day !== today ? (
+                  <View
+                    style={{
+                      gap: 10,
+                      padding: 12,
+                      borderRadius: 12,
+                      backgroundColor: colors.orangeSoft,
+                    }}
+                  >
+                    <Text style={{ color: colors.orange, fontWeight: "700" }}>
+                      {it
+                        ? `Attenzione: questo report è per il ${formatDate(day)}, non per oggi.`
+                        : `Please note: this report is for ${formatDate(day)}, not for today.`}
+                    </Text>
+                    {!entry.revision ? (
+                      <SecondaryButton
+                        label={it ? "Usa la data di oggi" : "Use today’s date"}
+                        onPress={() => patch({ work_date: today })}
+                      />
+                    ) : null}
+                  </View>
+                ) : null}
                 <Text>
                   {it ? "Totale giornata" : "Daily total"}:{" "}
                   {entries
@@ -459,20 +610,19 @@ export function WorkEntryEditor({
                       disabled={!editable}
                       accessibilityRole="button"
                       accessibilityState={{ selected: entry.work_kind === k }}
-                      onPress={() =>
+                      onPress={() => {
+                        if (!abs)
+                          workBreaks.current[entry.id] = entry.break_minutes;
                         patch({
                           work_kind: k,
                           job_site_id:
                             k === "cantiere" ? entry.job_site_id : null,
-                          break_minutes: [
-                            "permesso",
-                            "ferie",
-                            "malattia",
-                          ].includes(k)
+                          break_minutes: isLeave(k)
                             ? 0
-                            : entry.break_minutes,
-                        })
-                      }
+                            : (workBreaks.current[entry.id] ??
+                              emptyForm.break_minutes),
+                        });
+                      }}
                       style={{
                         minHeight: 48,
                         maxWidth: "100%",
@@ -578,7 +728,11 @@ export function WorkEntryEditor({
                   keyboardType="numeric"
                   editable={editable}
                   value={String(entry.break_minutes)}
-                  onChangeText={(v) => patch({ break_minutes: Number(v) })}
+                  onChangeText={(v) =>
+                    patch({
+                      break_minutes: Number(v.replace(/\D/g, "").slice(0, 4)),
+                    })
+                  }
                 />
                 <Field
                   label={
@@ -685,7 +839,8 @@ export function WorkEntryEditor({
                       disabled={busy}
                       onPress={() => save(true)}
                     />
-                  ) : entry.status !== "approved" ? (
+                  ) : entry.status === "submitted" ||
+                    entry.status === "rejected" ? (
                     <PrimaryButton
                       label={it ? "Salva e approva" : "Save and approve"}
                       disabled={busy}
@@ -707,25 +862,17 @@ export function WorkEntryEditor({
                   }
                   onPress={() => {
                     if (
-                      dirty ||
                       photos.length ||
-                      (entry.status === "draft" &&
-                        !entry.revision &&
-                        (entry.description || entry.material_notes))
+                      (entry.revision ? dirty : !isUntouched(entry))
                     ) {
                       setError(
                         it ? "Salva prima la bozza." : "Save your draft first.",
+                        true,
                       );
                       return;
                     }
-                    const e = newEntry();
-                    e.work_date = entry.work_date;
-                    setEntry(e);
-                    setDirty(false);
-                    setPhotos([]);
-                    setExistingPhotos([]);
-                    setFeedback("");
-                    setError("");
+                    startNew({ ...newEntry(), work_date: entry.work_date });
+                    showTop();
                   }}
                 />
               ) : null}

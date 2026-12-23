@@ -4,12 +4,15 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Image, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { AppText as Text } from "@/components/AppText";
 import { router, useLocalSearchParams } from "expo-router";
+import { goBack } from "@/lib/navigation";
 import { Card, Pill, Screen, SecondaryButton } from "@/components/ui";
 import { useLanguage } from "@/context/LanguageContext";
 import { errorMessage } from "@/lib/errorMessages";
 import { fetchReportDetail, ReportDetail } from "@/lib/reports";
 import { useTheme, makeThemedStyles, ThemeColors } from "@/theme";
 import { formatDate } from "@/lib/date";
+import { photoPhaseLabel } from "@/i18n";
+import { kindLabel } from "@/lib/workEntries";
 
 export default function WorkerReportDetail() {
   const styles = useStyles();
@@ -61,7 +64,7 @@ export default function WorkerReportDetail() {
   if (!report)
     return (
       <Screen onRefresh={refresh} refreshing={refreshing}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack("/(worker)/(tabs)/home")}>
           <Text style={styles.back}>‹ {labels.back}</Text>
         </Pressable>
         <Text style={styles.muted}>{error || t("live.loading")}</Text>
@@ -75,12 +78,12 @@ export default function WorkerReportDetail() {
           <RefreshControl refreshing={refreshing} onRefresh={refresh} />
         }
       >
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack("/(worker)/(tabs)/home")}>
           <Text style={styles.back}>‹ {labels.back}</Text>
         </Pressable>
         <View style={styles.head}>
           <View style={styles.flex}>
-            <Text style={styles.title}>{report.siteName}</Text>
+            <Text style={styles.title}>{kindLabel(report.siteName, language === "it")}</Text>
             <Text style={styles.muted}>
               {formatDate(report.workDate)} · {report.startTime}–
               {report.endTime} · {report.hours.toFixed(1)}h
@@ -155,7 +158,7 @@ export default function WorkerReportDetail() {
                     storagePath={p.path}
                     style={styles.photo}
                   />
-                  <Text style={styles.phase}>{p.phase.toUpperCase()}</Text>
+                  <Text style={styles.phase}>{photoPhaseLabel(p.phase, language).toUpperCase()}</Text>
                 </View>
               ))}
             </View>

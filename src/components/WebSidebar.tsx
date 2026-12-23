@@ -27,11 +27,12 @@ export function WebSidebar({ role }: {role: "admin" | "worker"}) {
     {label: t("common.inventory"), icon: "package-variant-closed", href: "/(admin)/(tabs)/magazzino", prefixes: ["/magazzino", "/inventory"]},
     {label: t("common.reports"), icon: "file-document-outline", href: "/(admin)/(tabs)/reports", prefixes: ["/reports", "/report", "/monthly-hours"]},
     {label: t("common.workers"), icon: "account-group-outline", href: "/(admin)/(tabs)/operai", prefixes: ["/operai", "/worker"]},
-    {label: t("common.activityLog"), icon: "history", href: "/(admin)/activity", prefixes: ["/activity"]},
+    // The database shows the log to the owner only: for a supervisor it is always empty.
+    ...(user?.role === "admin" ? [{label: t("common.activityLog"), icon: "history" as const, href: "/(admin)/activity", prefixes: ["/activity"]}] : []),
   ] : [
     {label: t("common.home"), icon: "view-dashboard-outline", href: "/(worker)/(tabs)/home", prefixes: ["/home"]},
     {label: t("common.reports"), icon: "file-document-outline", href: "/(worker)/(tabs)/report", prefixes: ["/report"]},
-  ], [role, t]);
+  ], [role, t, user?.role]);
   const activeIndex = items.findIndex(item => item.prefixes.some(prefix => pathname.startsWith(prefix)));
   useEffect(() => {
     const animation = Animated.timing(width, {toValue: collapsed ? 82 : 234, duration: reduced ? 0 : 230, useNativeDriver: false});

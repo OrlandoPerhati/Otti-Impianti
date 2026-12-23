@@ -11,6 +11,7 @@ import {
   StyleSheet,
   View
 } from 'react-native';
+import { useLanguage } from '@/context/LanguageContext';
 import { useTheme, makeThemedStyles, ThemeColors } from '@/theme';
 
 const ACTION_WIDTH = 64;
@@ -26,6 +27,7 @@ export function SwipeDeleteRow({
   disabled?: boolean;
 }>) {
   const styles = useStyles();
+  const { language } = useLanguage();
 
   const translateX = useRef(new Animated.Value(0)).current;
   const currentX = useRef(0);
@@ -169,7 +171,7 @@ export function SwipeDeleteRow({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Delete report"
+          accessibilityLabel={language === 'it' ? 'Elimina report' : 'Delete report'}
           disabled={disabled}
           onPress={deletePressed}
           hitSlop={8}
