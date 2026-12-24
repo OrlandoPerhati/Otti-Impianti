@@ -23,7 +23,7 @@ It's live at [otti-impianti.expo.app](https://otti-impianti.expo.app), but there
 - Dashboard and report review: approve a report, send it back with a reason, or correct it
 - Job sites (*cantieri*): create and manage them, and choose which technicians work on each
 - Warehouse (*magazzino*): items and stock levels, with stock movements written when a report is approved
-- Workers (*operai*): create accounts, set a temporary password, deactivate or delete accounts, record employment level
+- Workers (*operai*): create and delete accounts, set a temporary password, record employment level
 - Monthly hours per worker
 - Activity log of important actions
 
@@ -64,8 +64,8 @@ src/i18n.ts       Italian and English text
 supabase/         database SQL (run in number order) and Edge Functions
 tests/            automated tests
 scripts/          publishing and release checks
-ops/              read-only checks for the live database
-docs/             setup guides and dated project notes
+ops/              database checks, clean-up and backup scripts
+docs/             setup guides and the roadmap
 release/          app store material and the backup guide
 ```
 

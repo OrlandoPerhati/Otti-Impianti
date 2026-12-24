@@ -37,7 +37,7 @@ from the marketing website's separate Iubenda policies and embedded services.
 ## Account rollout
 
 No new SQL is required for these account/settings/theme features. Configure
-Supabase Auth redirect URLs and email delivery using READ-ME-FIRST.txt. For web,
+Supabase Auth redirect URLs and email delivery using SUPABASE_SETUP.md. For web,
 serve the single-page app with route fallback so direct /recover-password and
 public policy URLs open correctly. Expo's local development server handles this;
 verify your published host too. Keep the configured native scheme and rebuild

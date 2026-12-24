@@ -56,7 +56,7 @@ Apple: create the App Store Connect app record using the same bundle ID. Upload 
 Do not submit blindly using --latest if several builds exist. Check version, account, project and environment.
 
 ## 5. Before review
-Complete STORE-MATERIALS.md and PRIVACY-DRAFT-IT.md with uncle's details. Publish real privacy/support/deletion pages, test from a signed-out browser, and set the EAS URLs. Confirm the deletion process actually removes non-retained account data and explains any lawful retention; a disabled account alone is not deletion. Apple generally does not accept forcing a support email/phone call as the only deletion path. An actual request form and documented manual processing can be appropriate. This package adds links, not the destination workflow.
+Complete STORE-MATERIALS.md with uncle's details and have uncle confirm the app's privacy page. Publish real privacy/support/deletion pages, test from a signed-out browser, and set the EAS URLs. Confirm the deletion process actually removes non-retained account data and explains any lawful retention; a disabled account alone is not deletion. Apple generally does not accept forcing a support email/phone call as the only deletion path. An actual request form and documented manual processing can be appropriate. This package adds links, not the destination workflow.
 
 Create isolated reviewer accounts with synthetic worker/site/material data and working permissions. Finish first-login password change before giving credentials to reviewers. Supply credentials only in the stores' review forms. Capture screenshots from the actual final signed app on the device sizes requested by each console, including iPad because supportsTablet is currently true. Do not submit desktop screenshots as iPhone screenshots.
 

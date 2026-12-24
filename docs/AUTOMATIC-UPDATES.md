@@ -150,9 +150,9 @@ tools if a published release needs reverting.
 
 ## Verification and remaining checks
 
-See `UPDATE-VALIDATION.md` for the checks performed on this package. Actual signed
-build delivery, account permissions/quota, production hosting and a second release
-received on a real phone must be verified after activation in your Expo account.
+Actual signed build delivery, account permissions/quota, production hosting and a
+second release received on a real phone must be verified after activation in your
+Expo account.
 
 Full offline synchronization and the complete reminder workflow are not claimed
 as completed by this update-delivery work.
