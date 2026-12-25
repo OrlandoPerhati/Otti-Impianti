@@ -34,6 +34,6 @@ test('a field never turns what is being typed into a decimal number', () => {
 });
 
 test('a refused quantity never leaves the earlier "stock updated" message on screen', () => {
-  const save = fs.readFileSync('src/components/MaterialReview.tsx', 'utf8').match(/async function save\(\)[\s\S]*?\n  \}\n/)[0];
+  const save = fs.readFileSync('src/components/MaterialReview.tsx', 'utf8').replace(/\r\n/g, '\n').match(/async function save\(\)[\s\S]*?\n  \}\n/)[0];
   assert.ok(save.includes('setFeedback("")') && save.indexOf('setFeedback("")') < save.indexOf('amountFromText'), 'the old message goes before the new check');
 });
